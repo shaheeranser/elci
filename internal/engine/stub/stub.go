@@ -81,7 +81,7 @@ func New() (*Engine, error) {
 // design) — which is what makes the stub a trustworthy oracle for
 // post-filter tests.
 func (e *Engine) Search(ctx context.Context, f engine.Filters) (engine.SearchResponse, error) {
-	if err := ctx.Err(); err != nil {
+	if err := engine.ContextError(ctx, "search"); err != nil {
 		return engine.SearchResponse{}, err
 	}
 
@@ -133,7 +133,7 @@ func (e *Engine) Search(ctx context.Context, f engine.Filters) (engine.SearchRes
 // A budget above MaxSnippetBytes is refused as over budget; an unknown path
 // is ErrNotFound with the stage named (01 R3).
 func (e *Engine) Snippet(ctx context.Context, docPath string, budgetBytes int) (engine.Snippet, error) {
-	if err := ctx.Err(); err != nil {
+	if err := engine.ContextError(ctx, "snippet"); err != nil {
 		return engine.Snippet{}, err
 	}
 	if budgetBytes < 0 {
@@ -164,7 +164,7 @@ func (e *Engine) Snippet(ctx context.Context, docPath string, budgetBytes int) (
 // the interface version the stub speaks (01 R4: no invention — the values
 // come from the fixtures, and the model string says "stub").
 func (e *Engine) State(ctx context.Context) (engine.State, error) {
-	if err := ctx.Err(); err != nil {
+	if err := engine.ContextError(ctx, "state"); err != nil {
 		return engine.State{}, err
 	}
 	return engine.State{
@@ -177,7 +177,7 @@ func (e *Engine) State(ctx context.Context) (engine.State, error) {
 // SetRoots replaces the index roots. An empty list is a caller bug, not an
 // engine failure class, so it is refused with a plain error.
 func (e *Engine) SetRoots(ctx context.Context, roots []string) error {
-	if err := ctx.Err(); err != nil {
+	if err := engine.ContextError(ctx, "lifecycle.set_roots"); err != nil {
 		return err
 	}
 	cleaned := trimAll(roots)
@@ -193,7 +193,7 @@ func (e *Engine) SetRoots(ctx context.Context, roots []string) error {
 // Rescan marks the whole fixture set scanned. The stub does no real work;
 // the surface exists so supervision logic has something to drive.
 func (e *Engine) Rescan(ctx context.Context) error {
-	if err := ctx.Err(); err != nil {
+	if err := engine.ContextError(ctx, "lifecycle.rescan"); err != nil {
 		return err
 	}
 	e.mu.Lock()
@@ -204,7 +204,7 @@ func (e *Engine) Rescan(ctx context.Context) error {
 
 // Progress reports the state of the last rescan.
 func (e *Engine) Progress(ctx context.Context) (engine.Progress, error) {
-	if err := ctx.Err(); err != nil {
+	if err := engine.ContextError(ctx, "lifecycle.progress"); err != nil {
 		return engine.Progress{}, err
 	}
 	e.mu.Lock()
@@ -214,7 +214,7 @@ func (e *Engine) Progress(ctx context.Context) (engine.Progress, error) {
 
 // SetExclusions replaces the exclusion prefixes; an empty list clears them.
 func (e *Engine) SetExclusions(ctx context.Context, prefixes []string) error {
-	if err := ctx.Err(); err != nil {
+	if err := engine.ContextError(ctx, "lifecycle.set_exclusions"); err != nil {
 		return err
 	}
 	e.mu.Lock()
@@ -227,7 +227,7 @@ func (e *Engine) SetExclusions(ctx context.Context, prefixes []string) error {
 // text is recorded metadata, not something the stub can extract at runtime
 // (01 R6 — honest false beats an optimistic guess).
 func (e *Engine) Capabilities(ctx context.Context) (engine.Capabilities, error) {
-	if err := ctx.Err(); err != nil {
+	if err := engine.ContextError(ctx, "capabilities"); err != nil {
 		return engine.Capabilities{}, err
 	}
 	return engine.Capabilities{

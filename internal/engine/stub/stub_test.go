@@ -248,6 +248,61 @@ func TestSearchCancelledContext(t *testing.T) {
 	}
 }
 
+// TestDeadlineIsTypedTimeout pins the stub's timeout behavior (01 R8): a
+// context deadline surfaces as engine.ErrTimeout with the stage named, so the
+// same assertion holds for the Kensaku adapter (which routes transport
+// timeouts through the same engine.ContextError helper).
+func TestDeadlineIsTypedTimeout(t *testing.T) {
+	e := newEngine(t)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Nanosecond)
+	defer cancel()
+
+	// The deadline may or may not have fired by the time Search runs; loop
+	// until it has, so the check does not depend on scheduling.
+	var err error
+	for i := 0; i < 1000; i++ {
+		_, err = e.Search(ctx, engine.Filters{})
+		if err != nil {
+			break
+		}
+	}
+	if !errors.Is(err, engine.ErrTimeout) {
+		t.Fatalf("Search() on a fired deadline = %v, want engine.ErrTimeout", err)
+	}
+
+	var engErr *engine.Error
+	if !errors.As(err, &engErr) {
+		t.Fatalf("timeout error %v is not an *engine.Error", err)
+	}
+	if engErr.Stage != "search" {
+		t.Errorf("stage = %q, want search", engErr.Stage)
+	}
+}
+
+// TestCapabilitiesDriveDegradation documents the contract higher layers use
+// (01 R8): OCR is unavailable on the stub, so a caller that needs OCR must
+// branch on Capabilities rather than attempt an extraction.
+func TestCapabilitiesDriveDegradation(t *testing.T) {
+	e := newEngine(t)
+	caps, err := e.Capabilities(context.Background())
+	if err != nil {
+		t.Fatalf("Capabilities() error = %v", err)
+	}
+	if caps.OCR {
+		t.Fatal("stub reports OCR; this test assumes OCR is unavailable")
+	}
+	// A caller degrading on !OCR must not call into an extraction path; here
+	// that means a scan yields no runtime-extracted text, and the stub's
+	// Snippet of a scan returns only the recorded fixture content.
+	snip, err := e.Snippet(context.Background(), "/fixtures/uni/admission-letter-2025.pdf", stub.MaxSnippetBytes)
+	if err != nil {
+		t.Fatalf("Snippet() error = %v", err)
+	}
+	if !strings.Contains(snip.Text, "synthetic programme") {
+		t.Errorf("recorded fixture content not returned: %q", snip.Text)
+	}
+}
+
 func TestSnippetTruncatesToBudget(t *testing.T) {
 	e := newEngine(t)
 	snip, err := e.Snippet(context.Background(), "/fixtures/finance/invoice-2026-03.pdf", 20)
