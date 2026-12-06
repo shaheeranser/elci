@@ -1,0 +1,28 @@
+# Build output
+/bin/
+/elci
+*.test
+*.out
+
+# Local-only data — NEVER commit (see specs/handoff.md §local-only)
+fixtures-local/
+corpus/
+*.gguf
+*.safetensors
+
+# Per-run reports (retone convention: reports/<milestone>/<run>.md)
+reports/
+
+# Environment
+.env
+.venv/
+__pycache__/
+*.pyc
+
+# Editor
+.idea/
+.vscode/
+*.swp
+
+# Local agent tooling — session state, never project content
+.commandcode/

@@ -1,0 +1,42 @@
+{
+  "comment": "Pinned round-2 model set. Sizes are Q4_K_M GGUF file sizes from the HF quant tables (research repo models-and-runtime.md). Weights are local-only (HANDOFF register); this file records what and how, never where they live permanently.",
+  "models": [
+    {
+      "name": "qwen3.5-0.8b",
+      "repo": "unsloth/Qwen3.5-0.8B-GGUF",
+      "quant": "Q4_K_M",
+      "approx_size_bytes": 560988160,
+      "license": "Apache-2.0",
+      "notes": "Native tool calling; hybrid DeltaNet architecture; 'more prone to thinking loops' per card — prompt design must keep it non-thinking.",
+      "serve": "llama-server -m <WEIGHTS> --host 127.0.0.1 --port 8081"
+    },
+    {
+      "name": "qwen3.5-2b",
+      "repo": "unsloth/Qwen3.5-2B-GGUF",
+      "quant": "Q4_K_M",
+      "approx_size_bytes": 1385123840,
+      "license": "Apache-2.0",
+      "notes": "BFCL-V4 43.6; default non-thinking.",
+      "serve": "llama-server -m <WEIGHTS> --host 127.0.0.1 --port 8081"
+    },
+    {
+      "name": "gemma-4-e2b",
+      "repo": "unsloth/gemma-4-E2B-it-GGUF",
+      "quant": "Q4_K_M",
+      "approx_size_bytes": 3382281420,
+      "license": "Apache-2.0 (gemma_4_license terms — verify current card before bundling, ADR V4)",
+      "notes": "E2B = 2.3B effective / 5.1B with PLE. Known llama.cpp rough edges: array-typed tool schemas crash its Jinja (#21433) — keep schemas scalar; shared-KV breaks --cache-reuse.",
+      "serve": "llama-server -m <WEIGHTS> --host 127.0.0.1 --port 8081"
+    },
+    {
+      "name": "qwen3.5-4b",
+      "repo": "unsloth/Qwen3.5-4B-GGUF",
+      "quant": "Q4_K_M",
+      "approx_size_bytes": 4000000000,
+      "license": "Apache-2.0",
+      "notes": "Ceiling tier; size approximate (Ollama tag range) — verify on download.",
+      "optional": true,
+      "serve": "llama-server -m <WEIGHTS> --host 127.0.0.1 --port 8081"
+    }
+  ]
+}

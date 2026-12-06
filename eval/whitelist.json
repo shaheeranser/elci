@@ -1,0 +1,33 @@
+{
+  "comment": "Single source of truth for allowed actions (kickoff D4: whitelist of typed tools, never free-form shell). An action task whose key is absent here is invalid by definition.",
+  "keys": [
+    {
+      "key": "org.gnome.desktop.interface color-scheme",
+      "values": ["default", "prefer-dark", "prefer-light"],
+      "description": "Light/dark style preference",
+      "readonly": false
+    },
+    {
+      "key": "org.gnome.desktop.interface gtk-theme",
+      "values": ["Adwaita", "Adwaita-dark", "HighContrast"],
+      "description": "GTK theme",
+      "readonly": false
+    },
+    {
+      "key": "org.gnome.desktop.background picture-uri",
+      "values": [
+        "file:///usr/share/backgrounds/adwaita-day.jpg",
+        "file:///usr/share/backgrounds/adwaita-night.jpg",
+        "file:///usr/share/backgrounds/mountains.jpg"
+      ],
+      "description": "Desktop wallpaper (fixed allowlist of stock backgrounds)",
+      "readonly": false
+    },
+    {
+      "key": "org.gnome.desktop.interface text-scaling-factor",
+      "values": ["1.0", "1.25", "1.5"],
+      "description": "Text size scaling",
+      "readonly": false
+    }
+  ]
+}

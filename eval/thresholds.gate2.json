@@ -1,0 +1,9 @@
+{
+  "schema_validity_min": 0.90,
+  "correctness_min": { "en": 0.80, "ur": 0.60, "ur-Latn": 0.60 },
+  "ttft_warm_max_s": 2.5,
+  "cold_start_max_s": 15.0,
+  "rss_max_gb": 2.5,
+  "frozen": "2026-12-06",
+  "source": "research-repo DECISIONS.md Gate 2 (proposed thresholds frozen before first real model run; editing after the first run requires an owner decision recorded in specs/03-model-harness/design.md)"
+}

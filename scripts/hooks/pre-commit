@@ -1,0 +1,47 @@
+#!/usr/bin/env sh
+# Guards the local-only register (specs/handoff.md H3/H4): private-corpus
+# references never enter the repo, and absolute home paths stay out of
+# everything but the register itself. The register docs and this hook's own
+# scripts may name what they guard; no other file may.
+#
+# Also warns — never fails — when a tasks.md changes without HANDOFF.md:
+# tasks.md is the source of truth and HANDOFF.md the index, so a silent
+# divergence is worth flagging (specs/handoff.md §2).
+
+status=0
+paths="$(git diff --cached --name-only --diff-filter=ACMR)"
+
+# Staged paths: private artifacts are refused outright, even when a stray
+# -f bypassed .gitignore.
+for path in $paths; do
+  case "$path" in
+    corpus/*|fixtures-local/*|*.gguf|*.safetensors)
+      echo "pre-commit: refusing $path — local-only data (HANDOFF register)" >&2
+      status=1
+      ;;
+  esac
+done
+
+# Staged content outside the register docs and these hooks: no absolute home
+# paths, no corpus or eval-data references, no CNIC traces. Case-insensitive
+# so mixed-case forms are caught too. Weight files are refused by path in the
+# pass above; usage docs may say what a weights file is, so the name alone is
+# not banned in prose.
+for path in $paths; do
+  case "$path" in
+    HANDOFF.md|specs/handoff.md|scripts/hooks/*) continue ;;
+  esac
+  if git diff --cached -U0 -- "$path" | grep -Eiq '^\+[^+].*(/home/|semantic-search-corpus|kensaku-eval-data|\.local/share/kensaku|CNIC)'; then
+    echo "pre-commit: $path adds private-register content — see specs/handoff.md H3/H4" >&2
+    status=1
+  fi
+done
+
+# Drift warning only: a milestone's checklist moved without the index
+# pointing at it. The handoff drill catches real drift; this is the nudge.
+if printf '%s' "$paths" | grep -Eq '^specs/[^/]+/tasks\.md$' &&
+  ! printf '%s' "$paths" | grep -q '^HANDOFF\.md$'; then
+  echo "pre-commit: warning: tasks.md changed without HANDOFF.md — check the current-state block for drift" >&2
+fi
+
+exit $status

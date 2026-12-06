@@ -1,0 +1,82 @@
+[
+  {
+    "path": "/fixtures/finance/invoice-2026-03.pdf",
+    "kind": "pdf",
+    "size_bytes": 182044,
+    "mtime": "2026-03-02T09:14:00Z",
+    "name_terms": "invoice receipt انوائس",
+    "content": "Quarterly invoice for March 2026. Amount due: 45,000 PKR. Vendor: Contoso Synthetic Supplies. Payment terms net 30."
+  },
+  {
+    "path": "/fixtures/finance/receipt-2026-02.pdf",
+    "kind": "pdf",
+    "size_bytes": 145500,
+    "mtime": "2026-02-14T16:02:00Z",
+    "name_terms": "receipt انوائس",
+    "content": "Sales receipt for February 2026. Paid in full, no balance carried."
+  },
+  {
+    "path": "/fixtures/finance/bank-statement-q1.pdf",
+    "kind": "pdf",
+    "size_bytes": 812340,
+    "mtime": "2026-04-03T08:00:00Z",
+    "name_terms": "bank statement بینک اسٹیٹمنٹ",
+    "content": "Account statement January to March 2026. Includes invoice payments, the semester fee refund, and monthly service charges."
+  },
+  {
+    "path": "/fixtures/finance/budget-2026.ods",
+    "kind": "spreadsheet",
+    "size_bytes": 44212,
+    "mtime": "2026-01-05T11:30:00Z",
+    "name_terms": "budget 2026 بجٹ",
+    "content": "Household budget worksheet: categories, monthly caps, savings row. Synthetic figures."
+  },
+  {
+    "path": "/fixtures/personal/roznamcha-2026.txt",
+    "kind": "text",
+    "size_bytes": 12802,
+    "mtime": "2026-11-28T21:45:00Z",
+    "name_terms": "diary roznamcha روزنامچہ",
+    "content": "روزنامچہ۔ یہ ایک مصنوعی اندراج ہے — اردو متن کی تلاش کے لیے رکھا گیا ہے۔ اس میں کوئی حقیاتی معلومات نہیں ہیں۔"
+  },
+  {
+    "path": "/fixtures/personal/walima-plan.txt",
+    "kind": "text",
+    "size_bytes": 9410,
+    "mtime": "2026-09-12T19:20:00Z",
+    "name_terms": "walima plan والیمہ",
+    "content": "Walima planning notes: guest list, menu, hall booking. Roman-Urdu words like tasveer and dawat appear here for transliteration tests."
+  },
+  {
+    "path": "/fixtures/personal/tasveer-log.txt",
+    "kind": "text",
+    "size_bytes": 4006,
+    "mtime": "2026-08-02T10:10:00Z",
+    "name_terms": "tasveer photo log تصویر",
+    "content": "Photo shoot log: tasveer contact sheet, camera settings, locations. All entries synthetic."
+  },
+  {
+    "path": "/fixtures/uni/thesis-draft.md",
+    "kind": "text",
+    "size_bytes": 156777,
+    "mtime": "2026-10-17T23:05:00Z",
+    "name_terms": "thesis draft",
+    "content": "Thesis draft chapter 3: evaluation methodology and synthetic benchmark tables. Citations are placeholders."
+  },
+  {
+    "path": "/fixtures/uni/exchange-semester-notes.md",
+    "kind": "text",
+    "size_bytes": 88120,
+    "mtime": "2026-07-21T14:00:00Z",
+    "name_terms": "exchange semester notes",
+    "content": "Exchange semester notes from March to August 2026: course notes, travel log, transcript request."
+  },
+  {
+    "path": "/fixtures/uni/admission-letter-2025.pdf",
+    "kind": "pdf",
+    "size_bytes": 2310006,
+    "mtime": "2025-06-30T09:00:00Z",
+    "name_terms": "admission letter داخلہ نامہ",
+    "content": "Admission letter, session 2025. Congratulations on your offer to the synthetic programme."
+  }
+]
