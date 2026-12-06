@@ -77,22 +77,22 @@ type Filters struct {
 	// Text is the free-text term, matched against document name and
 	// content. Urdu (Arabic script) is compared codepoint-exact; Latin
 	// text is case-folded.
-	Text string
+	Text string `json:"text"`
 	// Extensions restricts results to these path suffixes,
 	// e.g. [".pdf", ".png"].
-	Extensions []string
+	Extensions []string `json:"extensions"`
 	// PathScope restricts results to paths under this directory prefix.
-	PathScope string
+	PathScope string `json:"path_scope"`
 	// SizeMinBytes and SizeMaxBytes bound result size; zero means
 	// unbounded on that side.
-	SizeMinBytes int64
-	SizeMaxBytes int64
+	SizeMinBytes int64 `json:"size_min_bytes"`
+	SizeMaxBytes int64 `json:"size_max_bytes"`
 	// ModifiedAfter and ModifiedBefore bound result age; the zero time
 	// means unbounded on that side.
-	ModifiedAfter  time.Time
-	ModifiedBefore time.Time
+	ModifiedAfter  time.Time `json:"modified_after"`
+	ModifiedBefore time.Time `json:"modified_before"`
 	// Limit caps the number of results; zero selects the engine default.
-	Limit int
+	Limit int `json:"limit"`
 }
 
 // Kind classifies a result for display and post-filtering. The taxonomy is
@@ -111,19 +111,19 @@ const (
 // metadata — kept (fail-open) and flagged, never silently dropped (01
 // design).
 type Result struct {
-	Path       string
-	Kind       Kind
-	SizeBytes  int64
-	Mtime      time.Time
-	Score      float64
-	Unfiltered bool
+	Path       string    `json:"path"`
+	Kind       Kind      `json:"kind"`
+	SizeBytes  int64     `json:"size_bytes"`
+	Mtime      time.Time `json:"mtime"`
+	Score      float64   `json:"score"`
+	Unfiltered bool      `json:"unfiltered,omitempty"`
 }
 
 // SearchResponse carries ranked results plus the bookkeeping the orchestrator
 // needs to audit the search path; fields grow with the adapter work in 01
 // without breaking the surface.
 type SearchResponse struct {
-	Results []Result
+	Results []Result `json:"results"`
 }
 
 // Searcher is the search surface: structured filters in, ranked results out.
@@ -133,9 +133,9 @@ type Searcher interface {
 
 // Snippet is one bounded excerpt of a document.
 type Snippet struct {
-	Path      string
-	Text      string
-	Truncated bool
+	Path      string `json:"path"`
+	Text      string `json:"text"`
+	Truncated bool   `json:"truncated"`
 }
 
 // Snippeter is the snippet surface. The budget is in bytes so it stays
@@ -147,9 +147,9 @@ type Snippeter interface {
 // State is the engine's self-reported health: index freshness, whether the
 // file watcher is healthy, and the engine's own model identifier (01 R4).
 type State struct {
-	AsOf           time.Time
-	WatcherHealthy bool
-	Model          string
+	AsOf           time.Time `json:"as_of"`
+	WatcherHealthy bool      `json:"watcher_healthy"`
+	Model          string    `json:"model"`
 }
 
 // StateReader is the state surface a supervisor polls on demand.
@@ -159,9 +159,9 @@ type StateReader interface {
 
 // Progress reports an in-flight or just-finished rescan.
 type Progress struct {
-	Running bool
-	Done    int
-	Total   int
+	Running bool `json:"running"`
+	Done    int  `json:"done"`
+	Total   int  `json:"total"`
 }
 
 // LifecycleManager is the supervision surface: roots, rescans, progress,
@@ -177,12 +177,12 @@ type LifecycleManager interface {
 // Capabilities is what this engine can actually do, so higher layers
 // degrade gracefully instead of guessing (01 R6, D13).
 type Capabilities struct {
-	OCR         bool
-	DateFilters bool
-	SizeFilters bool
+	OCR         bool `json:"ocr"`
+	DateFilters bool `json:"date_filters"`
+	SizeFilters bool `json:"size_filters"`
 	// Scripts lists the writing systems the engine indexes,
 	// e.g. "latin", "arabic" (Urdu).
-	Scripts []string
+	Scripts []string `json:"scripts"`
 }
 
 // CapabilityLister is the capabilities surface.

@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Elçi engine wire contract",
+  "description": "Wire representation of the five engine surfaces (specs/01-engine-interface/design.md). The Go types in internal/engine are the source of truth; internal/engine/schema_test.go validates the marshalled structs against these $defs so the two cannot drift.",
+  "$defs": {
+    "Filters": {
+      "title": "Structured search filters",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "extensions", "path_scope", "size_min_bytes", "size_max_bytes", "modified_after", "modified_before", "limit"],
+      "properties": {
+        "text": { "type": "string", "description": "Free-text term; Urdu compared codepoint-exact, Latin case-folded." },
+        "extensions": { "type": "array", "items": { "type": "string" }, "description": "Path suffixes to keep, e.g. .pdf." },
+        "path_scope": { "type": "string", "description": "Directory prefix results must live under; empty means unscoped." },
+        "size_min_bytes": { "type": "integer", "minimum": 0 },
+        "size_max_bytes": { "type": "integer", "minimum": 0 },
+        "modified_after": { "type": "string", "format": "date-time" },
+        "modified_before": { "type": "string", "format": "date-time" },
+        "limit": { "type": "integer", "minimum": 0, "description": "Result cap; 0 selects the engine default." }
+      }
+    },
+    "Result": {
+      "title": "One ranked hit",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "kind", "size_bytes", "mtime", "score"],
+      "properties": {
+        "path": { "type": "string" },
+        "kind": { "type": "string", "enum": ["text", "pdf", "spreadsheet"] },
+        "size_bytes": { "type": "integer", "minimum": 0 },
+        "mtime": { "type": "string", "format": "date-time" },
+        "score": { "type": "number" },
+        "unfiltered": { "type": "boolean", "description": "True when metadata was missing; kept fail-open and flagged." }
+      }
+    },
+    "SearchResponse": {
+      "title": "Search surface response",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["results"],
+      "properties": {
+        "results": { "type": "array", "items": { "$ref": "#/$defs/Result" } }
+      }
+    },
+    "Snippet": {
+      "title": "Bounded content excerpt",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "text", "truncated"],
+      "properties": {
+        "path": { "type": "string" },
+        "text": { "type": "string" },
+        "truncated": { "type": "boolean" }
+      }
+    },
+    "State": {
+      "title": "Engine health and freshness",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["as_of", "watcher_healthy", "model"],
+      "properties": {
+        "as_of": { "type": "string", "format": "date-time" },
+        "watcher_healthy": { "type": "boolean" },
+        "model": { "type": "string" }
+      }
+    },
+    "Progress": {
+      "title": "Rescan progress",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["running", "done", "total"],
+      "properties": {
+        "running": { "type": "boolean" },
+        "done": { "type": "integer", "minimum": 0 },
+        "total": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "Capabilities": {
+      "title": "Engine capability probe",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["ocr", "date_filters", "size_filters", "scripts"],
+      "properties": {
+        "ocr": { "type": "boolean" },
+        "date_filters": { "type": "boolean" },
+        "size_filters": { "type": "boolean" },
+        "scripts": { "type": "array", "items": { "type": "string" } }
+      }
+    }
+  }
+}
