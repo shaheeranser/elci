@@ -19,8 +19,10 @@ jobs:
         uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-          # No cache: the module has zero dependencies, so there is no
-          # go.sum to key on (specs/architecture.md §7).
+          # cache defaults to on and warns when there is no go.sum; the
+          # module is stdlib-only (specs/architecture.md §7), so there is
+          # nothing to cache.
+          cache: false
 
       - name: Build
         run: go build ./...
