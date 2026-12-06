@@ -20,13 +20,15 @@ This file is the first thing any session reads. The full protocol is
   00 seed (`internal/engine` interfaces + stub + contract tests exist —
   see the state note in 01's tasks.md), then works T2 (wire schemas) and
   T5 onward (Kensaku adapter, filters).
-- **Workdir**: `main` carries the milestone-00 commits; hooks are active
-  in the owner's checkout via `git config core.hooksPath scripts/hooks`.
+- **Workdir**: published at github.com/shaheeranser/elci (`main` tracks
+  `origin/main`); hooks are active in the owner's checkout via
+  `git config core.hooksPath scripts/hooks`.
 - **Verified vs unverified**: the Go scaffold and the eval stub pipeline are
-  verified end-to-end offline. CI gets its first real run on the first push.
-  Everything touching a real server (`eval/serve.sh`, the `run_tasks.py`
-  HTTP path, the future kensaku adapter) is written but unverified — see
-  the state notes in each milestone's `tasks.md`.
+  verified end-to-end offline, and CI's first real run was green on the
+  publication push (build/vet/gofmt/test + scorer selftest). Everything
+  touching a real server (`eval/serve.sh`, the `run_tasks.py` HTTP path,
+  the future kensaku adapter) is written but unverified — see the state
+  notes in each milestone's `tasks.md`.
 - **Open decisions**: OD-01/02/03 RESOLVED (see
   `specs/00-scaffolding/design.md`). Still open: OD-04/05
   (01-engine-interface), OD-06 (02-taskset), OD-07/08 (03-model-harness),

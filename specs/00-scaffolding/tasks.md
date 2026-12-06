@@ -36,7 +36,8 @@ closes the milestone. OD-01/02/03 resolved by the owner this session
       guard exists and nothing backed that claim. *(2026-12-06, kickoff)*
 - [x] T8 (R7): CI-lite — `.github/workflows/ci.yml` (build, vet, gofmt
       check, test, scorer selftest; no Go cache — zero deps). *(2026-12-06,
-      kickoff; first real run is the initial push)*
+      kickoff; first real run green on the publication push — both jobs
+      passed)*
 - [x] T9 (R8): handoff drill — scratch clone, follow HANDOFF.md only, record
       result here. *(2026-12-06, kickoff: cold clone of the initial commit;
       a session reading HANDOFF.md alone states active milestone 00, next
