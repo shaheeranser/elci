@@ -1,0 +1,18 @@
+{
+  "active_model_id": 2,
+  "content_docs": 13032,
+  "dirs": 649,
+  "files": 16151,
+  "index_bytes": 71749110,
+  "last_reconcile": 1796577739,
+  "model_id": 1,
+  "model_name": "potion-base-8M",
+  "model_real": true,
+  "roots": [
+    "/docs/Documents",
+    "/docs/Pictures",
+    "/docs/Projects",
+    "/docs/nevka-systems"
+  ],
+  "semantic_units": 19959
+}

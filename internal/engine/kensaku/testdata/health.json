@@ -1,0 +1,29 @@
+{
+  "as_of": 1796576264,
+  "health": {
+    "daemon": false,
+    "db": true,
+    "index": true,
+    "model": true,
+    "ok": true,
+    "protocol_version": null,
+    "state": {
+      "active_model_id": 2,
+      "content_docs": 13022,
+      "dirs": 648,
+      "files": 16141,
+      "index_bytes": 71757250,
+      "last_reconcile": 1796576262,
+      "model_id": 1,
+      "model_name": "potion-base-8M",
+      "model_real": true,
+      "roots": [
+        "/docs/Documents",
+        "/docs/Pictures"
+      ],
+      "semantic_units": 19921
+    },
+    "watcher_ok": false
+  },
+  "ok": true
+}

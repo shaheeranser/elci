@@ -1,0 +1,24 @@
+{
+  "as_of": 1796576264,
+  "mode": "ranked",
+  "results": [
+    {
+      "match_type": "Content",
+      "modified": 1789143548,
+      "path": "/docs/Documents/Work/Inspirit360_Invoice_Esticore.pdf",
+      "score": 0.9700004599588794,
+      "size": 27759,
+      "snippet": null
+    },
+    {
+      "match_type": "Content",
+      "modified": 1777138538,
+      "path": "/docs/Documents/University/MMU_2610/Research Methods/invoice-5861266726040003.pdf",
+      "score": 0.9438709677419366,
+      "size": 25406,
+      "snippet": null
+    }
+  ],
+  "returned": 2,
+  "total": 3
+}
