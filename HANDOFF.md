@@ -12,13 +12,16 @@ This file is the first thing any session reads. The full protocol is
 
 ## Current state (update this block every session)
 
-- **Active milestone**: `00-scaffolding` (see `specs/00-scaffolding/tasks.md`).
-- **Next task**: T9 — the handoff drill, run against the initial commit;
-  then close milestone 00 and open `01-engine-interface`.
-- **Workdir**: the milestone-00 scaffold is committed on `main` (T3–T8, T10
-  verified: build/vet/test green offline, gofmt clean, scorer selftest
-  passes, hooks tested behaviourally). Hooks are active in the owner's
-  checkout via `git config core.hooksPath scripts/hooks`.
+- **Active milestone**: `01-engine-interface` (see
+  `specs/01-engine-interface/tasks.md`). Milestone 00 (scaffolding) is
+  complete: scaffold built, owner-reviewed, committed, and the handoff
+  drill passed against the initial commit.
+- **Next task**: 01's session starts by reconciling ticks against the
+  00 seed (`internal/engine` interfaces + stub + contract tests exist —
+  see the state note in 01's tasks.md), then works T2 (wire schemas) and
+  T5 onward (Kensaku adapter, filters).
+- **Workdir**: `main` carries the milestone-00 commits; hooks are active
+  in the owner's checkout via `git config core.hooksPath scripts/hooks`.
 - **Verified vs unverified**: the Go scaffold and the eval stub pipeline are
   verified end-to-end offline. CI gets its first real run on the first push.
   Everything touching a real server (`eval/serve.sh`, the `run_tasks.py`

@@ -1,9 +1,14 @@
 # Tasks — 01-engine-interface
 
-**State note (2026-12-06, audit):** NOTHING in this milestone is implemented
-— no `internal/engine/` code exists on disk. Earlier session ticks on T1–T8
-were an error and have been reverted; all tasks are open. The design and the
-requirements are real and approved; the Go work starts here.
+**State note (2026-12-06, kickoff close):** 00-scaffolding seeded this
+milestone's base: `internal/engine/engine.go` (five interfaces, typed
+errors, `InterfaceVersion`) and `internal/engine/stub` (fixtures,
+deterministic ranking, filter-honoring, OverBudget simulation) with
+contract tests exist on disk. The first task of this milestone's session
+is to reconcile ticks against that seed — T1 and T3 are effectively done,
+T4 is partial (timeout behavior untested) — before starting T2 (wire
+schemas) and T5 onward (adapter, filters, state fixture). Nothing is
+ticked silently: verify each before ticking.
 
 - [ ] T1 (R1): `internal/engine/engine.go` — five interfaces, typed errors,
       `interface_version` constant.
