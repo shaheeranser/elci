@@ -13,26 +13,30 @@ This file is the first thing any session reads. The full protocol is
 ## Current state (update this block every session)
 
 - **Active milestone**: `01-engine-interface` (see
-  `specs/01-engine-interface/tasks.md`). Milestone 00 (scaffolding) is
-  complete: scaffold built, owner-reviewed, committed, and the handoff
-  drill passed against the initial commit.
-- **Next task**: 01's session starts by reconciling ticks against the
-  00 seed (`internal/engine` interfaces + stub + contract tests exist —
-  see the state note in 01's tasks.md), then works T2 (wire schemas) and
-  T5 onward (Kensaku adapter, filters).
+  `specs/01-engine-interface/tasks.md`). All eleven tasks (T1–T11) are ticked:
+  wire schemas, the Kensaku HTTP/MCP adapter, post-filter + over-fetch, the
+  filter compiler, and the live smoke test. Two follow-ups (F1 lifecycle/
+  capability probing, F2 over-fetch tuning) wait on the V3 sidecar spike.
+  Milestone 00 (scaffolding) is complete.
+- **Next task**: 01 is functionally complete but not yet owner-reviewed /
+  committed as a milestone close. Next session: owner review of 01, then
+  `02-taskset` (see `specs/02-taskset/tasks.md`). F1 unblocks when V3 lands.
 - **Workdir**: published at github.com/shaheeranser/elci (`main` tracks
   `origin/main`); hooks are active in the owner's checkout via
   `git config core.hooksPath scripts/hooks`.
-- **Verified vs unverified**: the Go scaffold and the eval stub pipeline are
-  verified end-to-end offline, and CI's first real run was green on the
-  publication push (build/vet/gofmt/test + scorer selftest). Everything
-  touching a real server (`eval/serve.sh`, the `run_tasks.py` HTTP path,
-  the future kensaku adapter) is written but unverified — see the state
-  notes in each milestone's `tasks.md`.
+- **Verified vs unverified**: the Go scaffold, the eval stub pipeline, the
+  engine package, and the Kensaku adapter are verified offline (build/vet/
+  gofmt/test + scorer selftest). The adapter's happy path is additionally
+  verified against a **live** `kensaku-cli 1.0.20 serve` on the bench
+  (2026-12-06, T11 smoke test; wire shapes recorded in `testdata/`). Still
+  unverified: `eval/serve.sh` + the `run_tasks.py` HTTP path against a real
+  model server, and the Kensaku daemon's Unix-socket method set (V3).
 - **Open decisions**: OD-01/02/03 RESOLVED (see
   `specs/00-scaffolding/design.md`). Still open: OD-04/05
-  (01-engine-interface), OD-06 (02-taskset), OD-07/08 (03-model-harness),
-  OD-09/10 (04-orchestrator-core), OD-11 (05-vertical-slice).
+  (01-engine-interface — HTTP default and 3× over-fetch are working values,
+  not locked; see 01 `design.md` "Open decisions"), OD-06 (02-taskset),
+  OD-07/08 (03-model-harness), OD-09/10 (04-orchestrator-core), OD-11
+  (05-vertical-slice).
 
 ## How to resume (any machine, any agent)
 
