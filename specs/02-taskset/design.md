@@ -41,8 +41,20 @@ kickoff's whitelist principle).
 
 ## Open decisions
 
-- **OD-06: date grounding.** "From march" needs a current-date anchor. Parser
-  receives `today` in its prompt context (deterministic injection, kickoff
-  rule: dates resolved in code, never in the model). Exact prompt design is
-  03's concern; the task expectations here are date-relative phrases →
-  resolved ranges, so tests must inject a fixed reference date.
+- **OD-06: date grounding — RESOLVED (2026-12-07, owner).**
+  **Decision:** relative dates resolve to **calendar boundaries**, emit
+  **both bounds** (`modified_after` + `modified_before`), and are anchored on
+  an injectable "today". Named month → `[YYYY-MM-01, next month)`; explicit or
+  `this` year → `[YYYY-01-01, (YYYY+1)-01-01)`; `last year` → the prior
+  **calendar** year `[YYYY-1-01-01, YYYY-01-01)` (not a rolling −365 d offset);
+  `last week` → the previous **ISO week** (Mon–Sun) `[Monday−7d, Monday)`.
+  "Today" comes from the run's `--reference-date` (default: real today); a
+  task may pin its own anchor via an optional top-level `reference_date`
+  field, which overrides the run default so edge cases (leap day, month-end,
+  year boundary) coexist in one run. This supersedes the earlier mixed
+  calendar/rolling expectations in the seed set (t001/t004 calendar vs
+  t007/t011/t013 rolling), which were rewritten to this uniform rule.
+  **Source:** owner decision in the 2026-12-07 session; implemented in
+  `eval/run_tasks.py` (`task_reference_date`), `eval/tasks.schema.json`
+  (optional `reference_date`), and the seed date tasks. Exact prompt text
+  remains 03's concern; 02 owns the expectations and the anchor mechanism.

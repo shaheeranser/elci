@@ -38,9 +38,20 @@ def reference_date(args_date):
     return datetime.date.today()
 
 
-def stub_predict(task, ref_date):
+def task_reference_date(task, default_ref):
+    """Per-task 'today' anchor (OD-06), falling back to the run's --reference-date."""
+    if task.get("reference_date"):
+        return datetime.date.fromisoformat(task["reference_date"])
+    return default_ref
+
+
+def stub_predict(task):
     """Deterministic mock: mostly correct, with a hash-driven error budget so
-    the scorer's negative paths get exercised. NEVER used for Gate-2 numbers."""
+    the scorer's negative paths get exercised. NEVER used for Gate-2 numbers.
+
+    Task expectations already carry resolved dates (OD-06 pins each task's
+    anchor via `reference_date`), so the stub echoes them verbatim.
+    """
     digest = int(hashlib.sha1(task["id"].encode()).hexdigest(), 16)
     expect = task["expect"]
     if task["kind"] == "search_parse" and digest % 10 == 0:
@@ -49,13 +60,6 @@ def stub_predict(task, ref_date):
         return {"parsed": broken, "raw": json.dumps(broken), "attempt": 1}
     if digest % 10 == 1:
         return {"parsed": None, "raw": "<stub: invalid output>", "attempt": 1}
-    if task["kind"] == "search_parse" and "modified_after" in expect:
-        # honor the reference date so relative-date tasks stay meaningful
-        adjusted = dict(expect)
-        shifted = (ref_date - datetime.timedelta(days=365)).isoformat()
-        if expect["modified_after"] == "2025-12-06":
-            adjusted["modified_after"] = shifted
-        return {"parsed": adjusted, "raw": json.dumps(adjusted), "attempt": 1}
     return {"parsed": expect, "raw": json.dumps(expect), "attempt": 1}
 
 
@@ -165,13 +169,14 @@ def main():
 
     predictions, invalid_window = [], 0
     for task in tasks:
+        task_ref = task_reference_date(task, ref_date)
         if args.target == "stub":
-            pred = stub_predict(task, ref_date)
+            pred = stub_predict(task)
         else:
-            pred = http_predict(task, ref_date, whitelist_keys,
+            pred = http_predict(task, task_ref, whitelist_keys,
                                 args.target, args.attempts)
         pred.update({"id": task["id"], "kind": task["kind"],
-                     "lang": task["lang"]})
+                     "lang": task["lang"], "reference_date": task_ref.isoformat()})
         predictions.append(pred)
         if pred["parsed"] is None:
             invalid_window += 1
