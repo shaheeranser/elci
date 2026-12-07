@@ -56,3 +56,12 @@ jobs:
 
       - name: Scorer selftest
         run: python3 eval/score_tasks.py --selftest
+
+      - name: Validator selftest
+        run: python3 eval/validate_tasks.py --selftest
+
+      - name: Validate seed task set
+        run: |
+          python3 eval/validate_tasks.py \
+            --tasks eval/tasks.seed.jsonl \
+            --whitelist eval/whitelist.json

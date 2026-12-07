@@ -35,6 +35,8 @@ is treated as unverified and marked as such, not asserted.
 ```sh
 go build ./... && go vet ./... && go test ./...
 python3 eval/score_tasks.py --selftest
+python3 eval/validate_tasks.py --selftest
+python3 eval/validate_tasks.py --tasks eval/tasks.seed.jsonl --whitelist eval/whitelist.json
 ```
 
 All must pass before a change is done. Hooks enforce this: activate with

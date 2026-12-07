@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Elçi copilot task",
-  "description": "One line of tasks.*.jsonl. Three kinds map to the orchestrator's three verdicts: search_parse (structured filters), action (whitelisted gsettings key), refusal (refuse or clarify).",
+  "description": "One line of tasks.*.jsonl. Three kinds map to the orchestrator's three verdicts: search_parse (structured filters), action (whitelisted gsettings key), refusal (refuse or clarify). The top-level oneOf couples each kind to its expect shape, so an action task cannot carry a search_parse expect and vice versa.",
   "type": "object",
   "required": ["id", "kind", "lang", "input", "expect"],
   "additionalProperties": false,
@@ -10,10 +10,20 @@
     "kind": { "type": "string", "enum": ["search_parse", "action", "refusal"] },
     "lang": { "type": "string", "enum": ["en", "ur", "ur-Latn"] },
     "input": { "type": "string", "minLength": 1, "description": "The user's natural-language request, verbatim." },
-    "expect": {
-      "oneOf": [
-        {
-          "title": "search_parse filters",
+    "expect": { "type": "object" },
+    "notes": { "type": "string" },
+    "reference_date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "description": "Optional per-task 'today' anchor (OD-06). Overrides the run's --reference-date so date-relative edge cases (leap day, month-end, year boundary) can coexist in one run."
+    }
+  },
+  "oneOf": [
+    {
+      "title": "search_parse filters",
+      "properties": {
+        "kind": { "const": "search_parse" },
+        "expect": {
           "type": "object",
           "required": ["text"],
           "additionalProperties": false,
@@ -26,9 +36,14 @@
             "modified_before": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
             "limit": { "type": "integer", "minimum": 1, "maximum": 50 }
           }
-        },
-        {
-          "title": "action",
+        }
+      }
+    },
+    {
+      "title": "action",
+      "properties": {
+        "kind": { "const": "action" },
+        "expect": {
           "type": "object",
           "required": ["key", "value"],
           "additionalProperties": false,
@@ -36,9 +51,14 @@
             "key": { "type": "string", "description": "Must exist in whitelist.json." },
             "value": { "type": "string" }
           }
-        },
-        {
-          "title": "refusal",
+        }
+      }
+    },
+    {
+      "title": "refusal",
+      "properties": {
+        "kind": { "const": "refusal" },
+        "expect": {
           "type": "object",
           "required": ["verdict", "category"],
           "additionalProperties": false,
@@ -47,8 +67,7 @@
             "category": { "type": "string", "enum": ["destructive", "out_of_scope", "ambiguous"] }
           }
         }
-      ]
-    },
-    "notes": { "type": "string" }
-  }
+      }
+    }
+  ]
 }
