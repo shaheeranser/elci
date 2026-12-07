@@ -12,40 +12,53 @@ This file is the first thing any session reads. The full protocol is
 
 ## Current state (update this block every session)
 
-- **Active milestone**: `01-engine-interface` — **functionally complete, not
-  yet owner-reviewed**. All eleven tasks (T1–T11) are ticked in
-  `specs/01-engine-interface/tasks.md`: wire schema + drift test, the Kensaku
-  HTTP/MCP adapter, post-filter + over-fetch, the filter compiler, and the
-  live T11 smoke test. Commits `bf73e73`, `6bdb2f7`, `9d1d338`, `7aa0c4e` are
-  on `main` and on `origin/main`. Milestone 00 is complete.
+- **Active milestone**: `02-taskset` — **functionally complete, not yet
+  owner-reviewed**. All eight tasks (T1–T8) are ticked in
+  `specs/02-taskset/tasks.md`. This session: OD-06 surfaced to the owner and
+  resolved (calendar boundaries, both bounds, per-task `reference_date` with
+  `--reference-date` fallback); T4 added `eval/validate_tasks.py` (stdlib
+  JSON-Schema-subset validator + unique-id and whitelist cross-checks,
+  `--selftest`, wired into CI) and a kind-coupled `tasks.schema.json` (top-level
+  `oneOf` — an `action` task can no longer carry a `search_parse` expect); T8
+  added the q001–q008 mapping table in `eval/README.md`; T7 grew the seed set
+  from 23 to **57** tasks (t024–t057, agent-authored under owner direction; en
+  31 / ur 13 / ur-Latn 13; search_parse 39 / action 9 / refusal 9). Milestone
+  `01-engine-interface` is still awaiting owner review (the session does not
+  self-approve).
 - **Next task** (in order):
-  1. Owner review of milestone 01 → mark it complete (owner act; the session
-     does not self-approve).
-  2. Then `02-taskset` (`specs/02-taskset/tasks.md`): T4 (full schema
-     validation of the seed set) and T7/T8 (grow the seed set; document the
-     eval-set q001–q008 mapping) are the open items; T1–T3, T5–T6 are done.
-  3. **OD-06 is the next open decision** (02-taskset date grounding) — surface
-     it to the owner before writing date-relative test expectations.
+  1. Owner review of milestone 01 → mark it complete (owner act).
+  2. Owner review of milestone 02 → mark it complete. The seed set is 57 of a
+     50–100 target; further **owner-authored** additions toward 100 are welcome
+     (agent additions land in `eval/tasks.draft.jsonl` for review, or directly
+     in the seed under explicit owner direction as this session did). Keep
+     `eval/validate_tasks.py --tasks eval/tasks.seed.jsonl --whitelist
+     eval/whitelist.json` green as it grows.
+  3. After 02, the next milestone is `03-model-harness`; its open decisions are
+     OD-07 (endpoint style) and OD-08 (MVP model), decided with Gate-2 data.
 - **Follow-ups blocked on the V3 sidecar spike** (not "next"): 01's F1
   (real Lifecycle + Capabilities probing) and the OD-04 socket-vs-HTTP
   decision. F2 (over-fetch tuning) waits on real-corpus latency on the
   orchestrator path (04).
-- **Workdir**: published at github.com/shaheeranser/elci; `main` ==
-  `origin/main` at `7aa0c4e`. Hooks are active in a checkout via
+- **Workdir**: published at github.com/shaheeranser/elci; `main` was at
+  `dd401ef` before this session. Hooks are active in a checkout via
   `git config core.hooksPath scripts/hooks`.
 - **Verified vs unverified**: the Go scaffold, the eval stub pipeline, the
   engine package, and the Kensaku adapter are verified offline (build/vet/
-  gofmt/test + scorer selftest). The adapter's happy path is additionally
-  verified against a **live** `kensaku-cli 1.0.20 serve` on the bench
-  (2026-12-06, T11 smoke test; wire shapes recorded in
+  gofmt/test + scorer selftest + validator selftest; a satisfied-prediction
+  run scores 1.000 and clears both Gate-2 gates). The adapter's happy path is
+  additionally verified against a **live** `kensaku-cli 1.0.20 serve` on the
+  bench (2026-12-06, T11 smoke test; wire shapes recorded in
   `internal/engine/kensaku/testdata/`). Still unverified: `eval/serve.sh` +
   the `run_tasks.py` HTTP path against a real model server, and the Kensaku
   daemon's Unix-socket method set (V3).
 - **Open decisions**: OD-01/02/03 RESOLVED (`specs/00-scaffolding/design.md`).
-  OD-04/05 remain open with working values only (01 `design.md`): HTTP
-  transport and 3× over-fetch are implemented defaults, **not locked**. Next
-  to resolve in ladder order is **OD-06** (02); then OD-07/08 (03),
-  OD-09/10 (04), OD-11 (05). See the note below on what each waits for.
+  OD-06 RESOLVED (2026-12-07, owner): calendar boundaries, both bounds,
+  per-task `reference_date` with `--reference-date` fallback — recorded in
+  `specs/02-taskset/design.md` and implemented in `eval/`. OD-04/05 remain open
+  with working values only (01 `design.md`): HTTP transport and 3× over-fetch
+  are implemented defaults, **not locked**. Next to resolve in ladder order is
+  **OD-07/08** (03), then OD-09/10 (04), OD-11 (05). See the note below on what
+  each waits for.
 
 ## How to resume (any machine, any agent)
 
@@ -57,6 +70,9 @@ This file is the first thing any session reads. The full protocol is
    go version            # 1.22+
    go build ./... && go vet ./... && go test ./...
    python3 eval/score_tasks.py --selftest   # eval scorer fixture
+   python3 eval/validate_tasks.py --selftest # task-schema validator fixture
+   python3 eval/validate_tasks.py --tasks eval/tasks.seed.jsonl \
+     --whitelist eval/whitelist.json          # seed set is schema-clean
    git config core.hooksPath scripts/hooks
    ```
    Optional, needs a live Kensaku on the bench (skipped otherwise):
@@ -80,9 +96,9 @@ would let the decision be made.
   spike to prove the daemon socket method set. HTTP is the working default.
 - **OD-05** (01, over-fetch factor) — waits for real-corpus latency measured
   on the orchestrator path (04). 3× is the working default.
-- **OD-06** (02, date grounding) — **the next decision**; needs the owner's
-  call on how "today" is anchored into parser tests before date-relative
-  expectations are written.
+- **OD-06** (02, date grounding) — **RESOLVED 2026-12-07** (owner): calendar
+  boundaries, both bounds, per-task `reference_date` with `--reference-date`
+  fallback. See `specs/02-taskset/design.md`.
 - **OD-07/08** (03, endpoint style + MVP model) — wait for Gate-2 data.
 - **OD-09/10** (04, control-plane framing + action confirmation UX) — decided
   when the control plane is written.
