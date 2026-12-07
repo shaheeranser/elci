@@ -144,6 +144,7 @@ completed — a short n means the run hit a wall-clock cap, not a crash.
 | qwen2.5-1.5b | Qwen | Apache-2.0 | v1 | 57 | 1.00 | 0.123 |
 | smollm2-1.7b | SmolLM (HF) | Apache-2.0 | v2 | 38 | 0.67 | 0.140 |
 | granite-3.1-2b | IBM Granite | Apache-2.0 | v2 | 35 | 0.61 | 0.175 |
+| tinyllama-1.1b | TinyLlama | Apache-2.0 | v2 | 30 | 0.81 | 0.158 |
 | gemma3-1b | Gemma | custom (flagged) | v2 | 15 | 1.00 | 0.133 |
 | qwen3-1.7b | Qwen | Apache-2.0 | v1 | 15 | 1.00 | 0.070 |
 | qwen3.5-2b | Qwen | Apache-2.0 | v2 | 26 | 1.00 | **0.175** |
@@ -155,11 +156,14 @@ Findings that shape the decision:
    (0.175) with weaker validity (0.61). Both are Apache-2.0 non-Qwen data
    points, and neither beats the Qwen 2B tier. That is a real result: the task
    is hard for *all* tiny models, not that Qwen is special.
-   **Granite has a striking shape, though:** best English of any model
-   measured (**0.258**) but **0.00 on Urdu script** — its multilingual claim
-   does not survive Urdu in this task. That reinforces finding 3: the Urdu
-   failure is not "we picked the wrong model", it is a representation problem
-   the model side cannot be bought out of.
+   **The per-language shapes differ sharply, which is the real signal:**
+   Granite has the best English (**0.258**) but **0.00 Urdu script**;
+   TinyLlama — the oldest, most English-only model here — has the best
+   **Roman-Urdu (0.308)** and 0.00 Urdu script. So ur-Latn and Urdu script are
+   *different problems*: script handling is near-zero everywhere (no model
+   helps), while Roman-Urdu tracks training-data exposure rather than model
+   size. This is why the Urdu fix is scoped as normalisation (04 R11), not a
+   model swap.
 2. **2B is still the only tier that separates** (0.175–0.23 vs ~0.1–0.19),
    at a real CPU cost (p50 ≈ 18 s).
 3. **Correctness is capped by more than the model.** Post-OD-12 the `text`

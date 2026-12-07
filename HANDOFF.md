@@ -40,12 +40,13 @@ This file is the first thing any session reads. The full protocol is
     clears the gates (no family bias). Round-2 registry expanded to 7 families
     (`eval/models.json`): Qwen, SmolLM, Granite, TinyLlama, OLMo (Apache-2.0) +
     Gemma, Llama, Falcon (custom, flagged). Measured post-OD-12: 0.8B(Q8)
-    0.193, qwen3.5-2b 0.175, granite-3.1-2b 0.175, smollm2-1.7b 0.14,
-    gemma3-1b 0.133, qwen2.5-1.5b 0.123, 0.8B(Q4) 0.105, qwen3-1.7b 0.07.
-    Family breadth did not produce a winner — the task is hard for all tiny
-    models. Granite is the instructive case: best English (0.258) but **0.00
-    on Urdu script**, so the Urdu gap is a representation problem, not a
-    model-choice one.
+    0.193, qwen3.5-2b 0.175, granite-3.1-2b 0.175, tinyllama-1.1b 0.158,
+    smollm2-1.7b 0.14, gemma3-1b 0.133, qwen2.5-1.5b 0.123, 0.8B(Q4) 0.105,
+    qwen3-1.7b 0.07. Family breadth did not produce a winner. The per-language
+    shapes are the signal: Granite best English (0.258) but 0.00 Urdu script;
+    TinyLlama best Roman-Urdu (0.308) also 0.00 Urdu script. Urdu *script* is
+    near-zero for every model → representation problem; Roman-Urdu tracks
+    training exposure, not size.
   - **OD-12 RESOLVED (owner): "make the harness less strict."** Implemented as
     `score_tasks.py::text_matches` — exact OR subset OR Jaccard≥0.5 over
     stop-word-filtered tokens, with a hard full-input-echo veto. Re-scored all
@@ -149,9 +150,10 @@ would let the decision be made.
 - **OD-08** (03, MVP model) — **OPEN, narrowed 2026-12-07.** Any open-weight
   tiny model, no family bias; shortlist covers 7 families (`eval/models.json`).
   Post-OD-12: 0.8B(Q8) 0.193, qwen3.5-2b 0.175, granite-3.1-2b 0.175,
-  smollm2-1.7b 0.14, gemma3-1b 0.133, qwen2.5-1.5b 0.123, 0.8B(Q4) 0.105,
-  qwen3-1.7b 0.07 — no family separated a winner. Granite has the best English
-  (0.258) but 0.00 Urdu. Off-hours 8B control scheduled.
+  tinyllama-1.1b 0.158, smollm2-1.7b 0.14, gemma3-1b 0.133, qwen2.5-1.5b 0.123,
+  0.8B(Q4) 0.105, qwen3-1.7b 0.07 — no family separated a winner. Urdu script
+  is 0.00 for every model; Roman-Urdu varies (TinyLlama best at 0.308).
+  Off-hours 8B control scheduled.
 - **OD-12** (03, `text`-field metric) — **RESOLVED 2026-12-07 (owner): make
   the harness less strict.** `text_matches` = exact OR subset OR Jaccard≥0.5
   over stop-word-filtered tokens, with a full-input-echo veto. Metric artefact
