@@ -260,12 +260,12 @@ def server_info(base_url):
     records the server binary/version). llama-server exposes /props; Ollama
     exposes /api/version. Missing endpoints are recorded as null, not guessed."""
     info = {"base_url": base_url, "version": None, "model": None, "props": None}
-    for path, key in (("/version", "version"), ("/api/version", "version")):
+    for path in ("/version", "/api/version"):
         try:
             with urllib.request.urlopen(
                     base_url.rstrip("/") + path, timeout=5) as response:
                 body = json.loads(response.read())
-            info[key] = body.get("version")
+            info["version"] = body.get("version")
             break
         except (urllib.error.URLError, OSError, ValueError):
             continue
@@ -273,8 +273,17 @@ def server_info(base_url):
         with urllib.request.urlopen(
                 base_url.rstrip("/") + "/props", timeout=5) as response:
             props = json.loads(response.read())
-        info["props"] = props
         info["model"] = props.get("model_path") or props.get("model")
+        # llama-server exposes the build string here, not at /version.
+        if not info["version"]:
+            info["version"] = props.get("build_info")
+        # Record only run-relevant fields; the raw props carry the whole chat
+        # template and would bloat every predictions file.
+        info["props"] = {
+            "n_ctx": props.get("default_generation_settings", {}).get("n_ctx"),
+            "model_ftype": props.get("model_ftype"),
+            "total_slots": props.get("total_slots"),
+        }
     except (urllib.error.URLError, OSError, ValueError):
         pass
     return info

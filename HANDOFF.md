@@ -22,14 +22,16 @@ This file is the first thing any session reads. The full protocol is
   (real TTFT), sends `--model` for generic OpenAI-compat servers, and
   disables Qwen3.5's thinking mode (else `content` is empty). The scorer now
   aggregates latency/TTFT/RSS and gates all Gate-2 metrics (previously only
-  validity + correctness). **T8 result**: qwen3.5:0.8b (Q8_0) → schema
-  validity 1.000 PASS, correctness en 0.161 / ur 0.154 / ur-Latn 0.077 all
-  FAIL, warm TTFT p95 2.39 s PASS. **T9**: ur *validity* is 100%, so T9's
-  trigger does not fire; low Urdu correctness is semantic + script leakage
-  (data, per design). Full record: `reports/03-model-harness/REPORT.md`
-  (gitignored — local). The dedicated `llama-server` path was downloaded and
-  its flags verified but no GGUF finished downloading in-session, so it
-  remains unrun (honest unverified).
+  validity + correctness). **T8 result (authoritative = `llama-server`
+  b13045 + pinned Q4_K_M GGUF)**: schema validity 0.947 PASS, correctness en
+  0.097 / ur 0.154 / ur-Latn 0.000 FAIL, warm TTFT p95 0.53 s PASS, RSS 1310 MB
+  PASS. An Ollama Q8_0 cross-check reproduces the correctness failure, so it is
+  not a quant artefact. **Also fixed**: `serve.sh` never pinned `-c`, so
+  llama-server allocated a 262144-token KV cache at 4470 MB RSS — now `-c 4096`,
+  ~1.3 GB (R10). **T9**: ur *validity* is 100% on both runs, so T9's trigger
+  does not fire; low Urdu correctness is semantic + script leakage (data, per
+  design). Full record: `reports/03-model-harness/REPORT.md` (gitignored —
+  local; both predictions + score files beside it).
 - **Completed milestones** (owner-reviewed): `00-scaffolding`;
   `01-engine-interface` and `02-taskset`, both **approved 2026-12-07**. 02's
   task list (T1–T8) is fully ticked: OD-06 resolved (calendar bounds, both
@@ -39,10 +41,10 @@ This file is the first thing any session reads. The full protocol is
 - **Next task**: owner review of 03 (OD-07/08 decided from the Gate-2 data
   now recorded in `specs/03-model-harness/design.md`). All 03 tasks are ticked;
   the gate-2 numbers pass schema-validity + warm TTFT but fail interpretation
-  correctness on 0.8B — that is the input to OD-08, the owner's call. If the
-  owner wants the *dedicated* `llama-server` path exercised, that needs a local
-  Q4_K_M GGUF (`unsloth/Qwen3.5-0.8B-GGUF`) — the Ollama `qwen3.5:0.8b` tag is
-  Q8_0 and was what this session actually ran.
+  correctness on 0.8B — that is the input to OD-08, the owner's call. Both the
+  dedicated `llama-server` (Q4_K_M GGUF from `unsloth/Qwen3.5-0.8B-GGUF`) and
+  Ollama (Q8_0) paths were run; the one unexercised measure is cold start
+  (not instrumented).
 - **Follow-ups blocked on the V3 sidecar spike** (not "next"): 01's F1
   (real Lifecycle + Capabilities probing) and the OD-04 socket-vs-HTTP
   decision. F2 (over-fetch tuning) waits on real-corpus latency on the
@@ -58,10 +60,10 @@ This file is the first thing any session reads. The full protocol is
   bench (2026-12-06, T11 smoke test; wire shapes recorded in
   `internal/engine/kensaku/testdata/`). `run_tasks.py`'s HTTP path is now
   verified live (57-task qwen3.5:0.8b run through Ollama's OpenAI-compat
-  endpoint, streaming + schema + TTFT + tokens). **Still unverified**:
-  `eval/serve.sh`'s full start path against a real GGUF (its flags were
-  checked against llama.cpp b13045 `--help` and the binary was fetched, but
-  no GGUF completed downloading in-session), and the Kensaku daemon's
+  endpoint, streaming + schema + TTFT + tokens). `eval/serve.sh` is now
+  verified end-to-end against llama.cpp **b13045** + the pinned Q4_K_M GGUF
+  (health-wait 200, `n_ctx` 4096, RSS ~1.3 GB, full run scored). **Still
+  unverified**: cold-start timing (not instrumented), and the Kensaku daemon's
   Unix-socket method set (V3).
 - **Open decisions**: OD-01/02/03 RESOLVED (`specs/00-scaffolding/design.md`).
   OD-06 RESOLVED (2026-12-07, owner): calendar boundaries, both bounds,
@@ -114,11 +116,12 @@ would let the decision be made.
   fallback. See `specs/02-taskset/design.md`.
 - **OD-07/08** (03, endpoint style + MVP model) — **evidence landed
   2026-12-07, still OWNER-OPEN**. First Gate-2 data (`design.md` §Gate-2,
-  `reports/03-model-harness/REPORT.md`): 0.8B clears schema-validity (1.000)
-  and warm TTFT (p95 2.39 s) but fails interpretation correctness badly (en
-  0.16 / ur 0.15 / ur-Latn 0.08). OD-07's working default (llama-server
-  OpenAI-compat) is proven via Ollama's compat endpoint; OD-08 must weigh
-  prompt iteration on 0.8B vs promoting 2B.
+  `reports/03-model-harness/REPORT.md`): on the authoritative `llama-server`
+  run 0.8B clears schema-validity (0.947), warm TTFT (p95 0.53 s) and RSS
+  (1310 MB) but fails interpretation correctness badly (en 0.10 / ur 0.15 /
+  ur-Latn 0.00); Ollama Q8_0 reproduces it. OD-07's OpenAI-compat default is
+  proven on both llama-server and Ollama; OD-08 must weigh prompt iteration on
+  0.8B vs promoting 2B.
 - **OD-09/10** (04, control-plane framing + action confirmation UX) — decided
   when the control plane is written.
 - **OD-11** (05, output formatting) — decided with the GNOME surface's needs.

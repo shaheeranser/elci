@@ -24,6 +24,12 @@ PORT="${3:-8081}"
 BUDGET_FRACTION="${ELCI_RAM_BUDGET_FRACTION:-0.5}"
 HEALTH_TIMEOUT="${ELCI_HEALTH_TIMEOUT:-120}"
 VERSION_FILE="${ELCI_SERVER_VERSION_FILE:-$(dirname "$0")/llama-server.version.txt}"
+# Pinned context (R10). llama-server otherwise defaults to the model's trained
+# context (262144 for Qwen3.5) and allocates a KV cache for it — measured at
+# ~4.5 GB RSS for a 532 MB Q4 model, blowing the 2.5 GB Gate-2 budget for no
+# benefit: the parser prompt is < 400 tokens. 4096 is ample and matches
+# Ollama's own default here.
+CTX="${ELCI_SERVER_CTX:-4096}"
 
 size=$(stat -c %s "$WEIGHTS")
 free_kb=$(awk '/MemAvailable/{print $2}' /proc/meminfo)
@@ -37,7 +43,7 @@ llama-server --version >"$VERSION_FILE" 2>&1 || true
 echo "server version:"
 sed 's/^/  /' "$VERSION_FILE"
 
-flags=(-m "$WEIGHTS" --host 127.0.0.1 --port "$PORT")
+flags=(-m "$WEIGHTS" --host 127.0.0.1 --port "$PORT" -c "$CTX")
 if [ "${ELCI_NO_CACHE:-0}" != "1" ]; then
   flags+=(--cache-prompt)   # explicit: prompt reuse on (llama-server default)
 fi
