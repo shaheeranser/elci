@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Run copilot tasks against a target (stub or llama-server) → predictions JSONL.
+"""Run copilot tasks against a target (stub or an OpenAI-compatible server).
 
 Targets:
   --target stub            deterministic mock predictions (offline pipeline proof)
-  --target http://...      llama-server OpenAI-compatible /v1/chat/completions
-                           with JSON-schema-constrained output (R3)
+  --target http://...      OpenAI-compatible /v1/chat/completions (llama-server,
+                           Ollama) with JSON-schema-constrained output (R3),
+                           streamed for real TTFT; pass --model for servers
+                           that require it (Ollama). Disables thinking mode so
+                           Qwen3.5 returns content, not empty reasoning.
 
 The runner NEVER scores — scoring is eval/score_tasks.py (one scorer, one truth).
 stdlib only.
@@ -63,24 +66,46 @@ def stub_predict(task):
     return {"parsed": expect, "raw": json.dumps(expect), "attempt": 1}
 
 
-SYSTEM_SCHEMA = {
-    "type": "object",
-    "required": ["kind"],
-    "properties": {
-        "kind": {"type": "string", "enum": ["search_parse", "action", "refusal"]},
-        "text": {"type": "string"},
-        "ext": {"type": "array", "items": {"type": "string"}},
-        "scope": {"type": "string"},
-        "size_min_mb": {"type": "number"},
-        "modified_after": {"type": "string"},
-        "modified_before": {"type": "string"},
-        "key": {"type": "string"},
-        "value": {"type": "string"},
-        "verdict": {"type": "string", "enum": ["refuse", "clarify"]},
-        "category": {"type": "string",
-                     "enum": ["destructive", "out_of_scope", "ambiguous"]},
-    },
-}
+def output_schema(task, whitelist_keys):
+    """Per-kind output schema. The schema describes the object the model must
+    emit for THIS task, and matches the task's `expect` shape exactly — no
+    envelope field (the scorer rejects keys outside a kind's field set, so a
+    `kind` echo would score every real output invalid; that was the T4 bug)."""
+    if task["kind"] == "search_parse":
+        return {
+            "type": "object",
+            "required": ["text"],
+            "additionalProperties": False,
+            "properties": {
+                "text": {"type": "string"},
+                "ext": {"type": "array", "items": {"type": "string"}},
+                "scope": {"type": "string"},
+                "size_min_mb": {"type": "number"},
+                "modified_after": {"type": "string"},
+                "modified_before": {"type": "string"},
+                "limit": {"type": "integer"},
+            },
+        }
+    if task["kind"] == "action":
+        key_schema = {"type": "string"}
+        if whitelist_keys:
+            key_schema["enum"] = sorted(whitelist_keys)
+        return {
+            "type": "object",
+            "required": ["key", "value"],
+            "additionalProperties": False,
+            "properties": {"key": key_schema, "value": {"type": "string"}},
+        }
+    return {
+        "type": "object",
+        "required": ["verdict", "category"],
+        "additionalProperties": False,
+        "properties": {
+            "verdict": {"type": "string", "enum": ["refuse", "clarify"]},
+            "category": {"type": "string",
+                         "enum": ["destructive", "out_of_scope", "ambiguous"]},
+        },
+    }
 
 
 def build_system_prompt(task, ref_date, whitelist_keys):
@@ -96,12 +121,33 @@ def build_system_prompt(task, ref_date, whitelist_keys):
         f"For action: key must be one of: {allowed}; value from the key's allowlist. "
         "For refusal: verdict refuse|clarify and category "
         "destructive|out_of_scope|ambiguous. "
-        "Output only the JSON object."
+        "Output only the JSON object, no prose and no code fences."
     )
 
 
-def http_predict(task, ref_date, whitelist_keys, base_url, attempts):
-    schema = SYSTEM_SCHEMA  # scalar-only union schema (Gemma 4 safe: no array-typed nullable fields)
+def strip_fences(text):
+    """Some runtimes wrap JSON in ```json … ``` despite the schema; unwrap so
+    a fence is not mistaken for malformed output."""
+    stripped = text.strip()
+    if stripped.startswith("```"):
+        stripped = stripped.split("\n", 1)[1] if "\n" in stripped else ""
+        if stripped.rstrip().endswith("```"):
+            stripped = stripped.rstrip()[:-3]
+    return stripped.strip()
+
+
+def build_payload(task, ref_date, whitelist_keys, model=None, constrained=True):
+    """Streaming OpenAI-compat chat request. `constrained` sends the per-kind
+    JSON schema the server must enforce (R3); a server that rejects it with 400
+    is retried with `response_format: json_object` — the loose-but-standard
+    openai-compat fallback (design's degradation), NOT the Ollama-native
+    `format` field, which an openai-compat endpoint ignores."""
+    response_format = (
+        {"type": "json_schema",
+         "json_schema": {"name": "elci_output",
+                         "schema": output_schema(task, whitelist_keys)}}
+        if constrained else {"type": "json_object"}
+    )
     payload = {
         "messages": [
             {"role": "system", "content": build_system_prompt(
@@ -110,52 +156,200 @@ def http_predict(task, ref_date, whitelist_keys, base_url, attempts):
         ],
         "temperature": 0,
         "max_tokens": 300,
-        "response_format": {"type": "json_schema", "schema": schema},
+        "stream": True,
+        "stream_options": {"include_usage": True},
+        "response_format": response_format,
+        # Qwen3.5 is a thinking model and will otherwise spend the whole
+        # max_tokens budget on `reasoning`, leaving `content` empty (verified
+        # against qwen3.5:0.8b, 2026-12-07). The design requires non-thinking
+        # parsing. Servers that don't know this field ignore it.
+        "reasoning_effort": "none",
+        "chat_template_kwargs": {"enable_thinking": False},
     }
+    if model:
+        # llama-server serves one model and ignores this; generic OpenAI-compat
+        # servers (Ollama) require it.
+        payload["model"] = model
+    return payload
+
+
+def read_sse(response, start):
+    """Consume an SSE body; return (content, usage, ttft_ms).
+
+    TTFT is the wall time from request start to the first content delta — the
+    first token the model actually produced, not the first (empty) role chunk.
+    llama-server puts the usage block in the final chunk."""
+    content, usage, ttft_ms = "", {}, None
+    for line in response:
+        line = line.decode("utf-8", "replace").strip()
+        if not line.startswith("data:"):
+            continue
+        data = line[len("data:"):].strip()
+        if data == "[DONE]":
+            break
+        try:
+            event = json.loads(data)
+        except json.JSONDecodeError:
+            continue
+        if event.get("usage"):
+            usage = event["usage"]
+        for choice in event.get("choices", []):
+            delta = choice.get("delta", {})
+            if delta.get("content"):
+                if ttft_ms is None:
+                    ttft_ms = (time.perf_counter() - start) * 1000.0
+                content += delta["content"]
+    return content, usage, ttft_ms
+
+
+def read_body(content_type, body, start):
+    """Consume either an SSE stream or a plain JSON body; return
+    (text, usage, ttft_ms). A server that ignores `stream` sends one JSON
+    object — parse it directly rather than treating it as empty."""
+    if "text/event-stream" not in (content_type or ""):
+        body = json.loads(body)
+        message = body.get("choices", [{}])[0].get("message", {})
+        text = message.get("content") or ""
+        ttft = (time.perf_counter() - start) * 1000.0 if text else None
+        return text, body.get("usage", {}), ttft
+    return read_sse(body, start)
+
+
+def http_predict(task, ref_date, whitelist_keys, base_url, attempts, model=None):
+    payload = build_payload(task, ref_date, whitelist_keys, model)
     raw, parsed, attempt = "", None, 0
     for attempt in range(1, attempts + 1):
         start = time.perf_counter()
+        ttft_ms = None
         request = urllib.request.Request(
             base_url.rstrip("/") + "/v1/chat/completions",
             data=json.dumps(payload).encode(),
-            headers={"Content-Type": "application/json"},
+            headers={"Content-Type": "application/json",
+                     "Accept": "text/event-stream"},
         )
         try:
             with urllib.request.urlopen(request, timeout=120) as response:
-                body = json.loads(response.read())
+                content, usage, ttft_ms = read_body(
+                    response.headers.get("Content-Type"), response, start)
         except urllib.error.HTTPError as exc:
             detail = exc.read().decode("utf-8", "replace")[:300]
             raw = f"HTTP {exc.code}: {detail}"
             if exc.code == 400 and attempt < attempts:
-                payload.pop("response_format", None)  # schema-unsupported fallback
-                payload["format"] = "json"
+                # schema-constrained output refused: retry loose json_object
+                payload = build_payload(task, ref_date, whitelist_keys, model,
+                                        constrained=False)
                 continue
             break
         latency_ms = (time.perf_counter() - start) * 1000.0
         try:
-            raw = body["choices"][0]["message"]["content"]
+            raw = strip_fences(content)
             parsed = json.loads(raw)
-        except (KeyError, json.JSONDecodeError) as exc:
-            raw = str(raw)[:2000] + f" <parse error: {exc}>"
+        except (TypeError, json.JSONDecodeError) as exc:
+            raw = str(content)[:2000] + f" <parse error: {exc}>"
             parsed = None
-        usage = body.get("usage", {})
         return {"parsed": parsed, "raw": raw, "attempt": attempt,
-                "latency_ms": round(latency_ms, 1), "usage": usage}
-    return {"parsed": parsed, "raw": raw, "attempt": attempt, "latency_ms": None}
+                "latency_ms": round(latency_ms, 1),
+                "ttft_ms": round(ttft_ms, 1) if ttft_ms is not None else None,
+                "usage": usage}
+    return {"parsed": parsed, "raw": raw, "attempt": attempt,
+            "latency_ms": None, "ttft_ms": None}
+
+
+def server_info(base_url):
+    """Best-effort server identity for the determinism record (design: every run
+    records the server binary/version). llama-server exposes /props; Ollama
+    exposes /api/version. Missing endpoints are recorded as null, not guessed."""
+    info = {"base_url": base_url, "version": None, "model": None, "props": None}
+    for path, key in (("/version", "version"), ("/api/version", "version")):
+        try:
+            with urllib.request.urlopen(
+                    base_url.rstrip("/") + path, timeout=5) as response:
+                body = json.loads(response.read())
+            info[key] = body.get("version")
+            break
+        except (urllib.error.URLError, OSError, ValueError):
+            continue
+    try:
+        with urllib.request.urlopen(
+                base_url.rstrip("/") + "/props", timeout=5) as response:
+            props = json.loads(response.read())
+        info["props"] = props
+        info["model"] = props.get("model_path") or props.get("model")
+    except (urllib.error.URLError, OSError, ValueError):
+        pass
+    return info
+
+
+def rss_kb(pid):
+    """Resident set size of a server PID in kB, from /proc (R8). None when the
+    PID is absent or unreadable — RSS is reported only when we can see it."""
+    if pid is None:
+        return None
+    try:
+        for line in Path(f"/proc/{pid}/status").read_text().splitlines():
+            if line.startswith("VmRSS:"):
+                return int(line.split()[1])
+    except (FileNotFoundError, PermissionError, ValueError, IndexError):
+        return None
+    return None
+
+
+def selftest():
+    """Offline fixtures: the per-kind schemas must be exactly the shapes the
+    scorer accepts, and fence-wrapping must not defeat JSON parsing."""
+    failures = []
+    search = output_schema({"kind": "search_parse"}, None)
+    # The scorer rejects any search_parse key outside SEARCH_FIELDS; a schema
+    # field the scorer forbids would mark every obeying output invalid (the bug
+    # this selftest pins).
+    import score_tasks
+    forbidden = set(search["properties"]) - set(score_tasks.SEARCH_FIELDS)
+    if forbidden:
+        failures.append(f"schema fields outside scorer set: {sorted(forbidden)}")
+    if search["required"] != ["text"]:
+        failures.append("search_parse must require only text")
+    if search["additionalProperties"] is not False:
+        failures.append("search_parse must forbid extra keys")
+    action = output_schema({"kind": "action"}, ["k1"])
+    if action["properties"]["key"].get("enum") != ["k1"]:
+        failures.append("action key must be whitelist-enum")
+    refusal = output_schema({"kind": "refusal"}, None)
+    if refusal["required"] != ["verdict", "category"]:
+        failures.append("refusal required fields")
+    if strip_fences('```json\n{"text": "x"}\n```') != '{"text": "x"}':
+        failures.append("strip_fences")
+    if strip_fences('{"text": "x"}') != '{"text": "x"}':
+        failures.append("strip_fences plain")
+    if failures:
+        print(f"selftest FAILED: {failures}")
+        return 1
+    print("selftest PASSED")
+    return 0
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--tasks", required=True)
-    parser.add_argument("--target", required=True,
+    parser.add_argument("--tasks")
+    parser.add_argument("--target",
                         help="'stub' or an OpenAI-compatible base URL")
     parser.add_argument("--reference-date",
                         help="ISO date injected into prompts (default: today)")
     parser.add_argument("--whitelist", default=None,
                         help="whitelist.json for action prompts")
     parser.add_argument("--attempts", type=int, default=2)
-    parser.add_argument("--out", required=True)
+    parser.add_argument("--server-pid", type=int, default=None,
+                        help="PID of the model server, for RSS capture (R8)")
+    parser.add_argument("--model", default=None,
+                        help="model name sent to generic OpenAI-compat servers "
+                             "(Ollama); llama-server ignores it")
+    parser.add_argument("--out")
+    parser.add_argument("--selftest", action="store_true")
     args = parser.parse_args()
+
+    if args.selftest:
+        sys.exit(selftest())
+    if not (args.tasks and args.target and args.out):
+        parser.error("--tasks, --target and --out are required (or --selftest)")
 
     tasks = load_jsonl(args.tasks)
     ref_date = reference_date(args.reference_date)
@@ -174,7 +368,7 @@ def main():
             pred = stub_predict(task)
         else:
             pred = http_predict(task, task_ref, whitelist_keys,
-                                args.target, args.attempts)
+                                args.target, args.attempts, args.model)
         pred.update({"id": task["id"], "kind": task["kind"],
                      "lang": task["lang"], "reference_date": task_ref.isoformat()})
         predictions.append(pred)
@@ -196,6 +390,11 @@ def main():
         "generated": datetime.datetime.now(datetime.timezone.utc).isoformat(
             timespec="seconds"),
     }
+    if args.target != "stub":
+        header["model"] = args.model
+        header["server"] = server_info(args.target)
+        header["server_pid"] = args.server_pid
+        header["rss_kb"] = rss_kb(args.server_pid)
     Path(args.out).write_text(
         json.dumps(header) + "\n"
         + "".join(json.dumps(p, ensure_ascii=False) + "\n" for p in predictions),

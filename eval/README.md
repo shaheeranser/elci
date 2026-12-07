@@ -4,10 +4,12 @@
 - `tasks.seed.jsonl` — 57 seed tasks (en 31, ur 13, ur-Latn 13; search_parse 39, action 9, refusal 9).
 - `whitelist.json` — the only keys an `action` task may reference.
 - `validate_tasks.py` — schema validation of a task file (stdlib JSON-Schema subset: type/required/properties/enum/pattern/oneOf/const/…), plus the two cross-file rules JSON Schema cannot express (unique ids; action keys ∈ whitelist). `--selftest` runs good/bad fixtures.
-- `run_tasks.py` — produce predictions (stub target = offline pipeline proof; HTTP target = llama-server with JSON-schema-constrained output).
-- `score_tasks.py` — offline scorer (validity, per-field correctness, refusal correctness, thresholds) with `--selftest`.
+- `run_tasks.py` — produce predictions (stub target = offline pipeline proof; HTTP target = llama-server/Ollama OpenAI-compatible with JSON-schema-constrained output, streaming, TTFT + token/RSS capture). `--selftest` pins the schema/scorer contract offline.
+- `score_tasks.py` — offline scorer (validity, per-field correctness, refusal correctness, latency/TTFT/RSS, thresholds) with `--selftest`.
 - `thresholds.gate2.json` — FROZEN Gate-2 thresholds (research-repo DECISIONS Gate 2).
 - `models.json` — pinned round-2 model registry (weights stay local-only).
+- `machines.md` — machine sheets (agent-practices §4); a report cites the one it was measured on.
+- `serve.sh` — resident `llama-server` wrapper (health-wait, RAM-guard, version capture, `SERVER_PID=` for RSS).
 
 Commands:
 
@@ -16,16 +18,29 @@ python3 eval/validate_tasks.py --selftest
 python3 eval/validate_tasks.py --tasks eval/tasks.seed.jsonl \
   --whitelist eval/whitelist.json
 python3 eval/score_tasks.py --selftest
+python3 eval/run_tasks.py --selftest
 python3 eval/run_tasks.py --tasks eval/tasks.seed.jsonl --target stub \
   --reference-date 2026-12-06 --out reports/predictions-stub.jsonl
 python3 eval/score_tasks.py --tasks eval/tasks.seed.jsonl \
   --predictions reports/predictions-stub.jsonl \
   --whitelist eval/whitelist.json --thresholds eval/thresholds.gate2.json
-bash eval/serve.sh qwen3.5-0.8b /path/to/weights.gguf 8081
+bash eval/serve.sh qwen3.5-0.8b /path/to/weights.gguf 8081   # prints SERVER_PID=
 python3 eval/run_tasks.py --tasks eval/tasks.seed.jsonl \
   --target http://127.0.0.1:8081 --reference-date 2026-12-06 \
-  --whitelist eval/whitelist.json --out reports/predictions-qwen08.jsonl
+  --whitelist eval/whitelist.json --server-pid <pid> \
+  --out reports/predictions-qwen08.jsonl
 ```
+
+Generic OpenAI-compatible servers (e.g. Ollama at `:11434`) also need
+`--model <name>`; `llama-server` serves one model and ignores it.
+
+## Thinking models
+
+Qwen3.5 reasons before answering. Without disabling it, the model spends the
+whole `max_tokens` budget on `reasoning` and returns empty `content` (verified
+against `qwen3.5:0.8b`, 2026-12-07). The runner sends
+`reasoning_effort:"none"` + `chat_template_kwargs.enable_thinking:false`;
+servers that don't know the fields ignore them.
 
 ## Date grounding (OD-06, resolved 2026-12-07)
 

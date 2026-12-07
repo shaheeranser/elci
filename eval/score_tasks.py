@@ -16,6 +16,7 @@ stdlib only. `--selftest` runs the built-in fixture and exits 0/1.
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -108,6 +109,41 @@ def field_diffs(kind, expect, parsed):
     return diffs
 
 
+def percentile(values, pct):
+    """Nearest-rank percentile (pct in 0..100). Returns None for no data."""
+    if not values:
+        return None
+    ordered = sorted(values)
+    rank = max(1, math.ceil(pct / 100.0 * len(ordered)))
+    return ordered[rank - 1]
+
+
+def collect_metrics(predictions, header):
+    """Per-run latency/TTFT/token aggregation (R4, R8). Reads only what the
+    runner recorded; absent fields stay absent rather than being estimated."""
+    latency = [p["latency_ms"] for p in predictions if p.get("latency_ms") is not None]
+    ttft = [p["ttft_ms"] for p in predictions if p.get("ttft_ms") is not None]
+    prompt_tokens = completion_tokens = 0
+    for p in predictions:
+        usage = p.get("usage") or {}
+        prompt_tokens += int(usage.get("prompt_tokens") or 0)
+        completion_tokens += int(usage.get("completion_tokens") or 0)
+    metrics = {
+        "n_latency": len(latency),
+        "latency_p50_ms": percentile(latency, 50),
+        "latency_p95_ms": percentile(latency, 95),
+        "n_ttft": len(ttft),
+        "ttft_p50_ms": percentile(ttft, 50),
+        "ttft_p95_ms": percentile(ttft, 95),
+        "prompt_tokens": prompt_tokens,
+        "completion_tokens": completion_tokens,
+        "rss_kb": header.get("rss_kb"),
+        "cold_start_ms": header.get("cold_start_ms"),
+        "server": header.get("server"),
+    }
+    return metrics
+
+
 def summarize(results):
     n = len(results)
     if n == 0:
@@ -136,7 +172,7 @@ def summarize(results):
     }
 
 
-def check_thresholds(summary, thresholds):
+def check_thresholds(summary, thresholds, metrics=None):
     failures = []
     if summary["n"] == 0:
         return ["no predictions"]
@@ -149,10 +185,28 @@ def check_thresholds(summary, thresholds):
         got = summary["correctness"]["per_lang"].get(lang)
         if got is not None and got < minimum:
             failures.append(f"correctness[{lang}] {got:.3f} < {minimum}")
+    # Latency/TTFT/RSS gates fire only on recorded data: a metric the server
+    # did not expose is reported as missing, never as a pass (evidence rule).
+    if metrics:
+        if "ttft_warm_max_s" in thresholds and metrics.get("ttft_p95_ms") is not None:
+            got_s = metrics["ttft_p95_ms"] / 1000.0
+            if got_s > thresholds["ttft_warm_max_s"]:
+                failures.append(
+                    f"ttft_p95 {got_s:.2f}s > {thresholds['ttft_warm_max_s']}s")
+        if "rss_max_gb" in thresholds and metrics.get("rss_kb") is not None:
+            got_gb = metrics["rss_kb"] / (1024 * 1024)
+            if got_gb > thresholds["rss_max_gb"]:
+                failures.append(
+                    f"rss {got_gb:.2f}GB > {thresholds['rss_max_gb']}GB")
+        if "cold_start_max_s" in thresholds and metrics.get("cold_start_ms") is not None:
+            got_s = metrics["cold_start_ms"] / 1000.0
+            if got_s > thresholds["cold_start_max_s"]:
+                failures.append(
+                    f"cold_start {got_s:.2f}s > {thresholds['cold_start_max_s']}s")
     return failures
 
 
-def render(results, summary, failures):
+def render(results, summary, failures, metrics=None):
     lines = [
         "# Task-set scores",
         f"tasks scored: {summary['n']}",
@@ -168,6 +222,33 @@ def render(results, summary, failures):
         )
         for lang, v in sorted(summary["correctness"]["per_lang"].items()):
             lines.append(f"  - correctness[{lang}]: {v:.3f}")
+    has_perf = metrics and any(
+        metrics.get(k) is not None for k in
+        ("latency_p50_ms", "ttft_p50_ms", "rss_kb", "cold_start_ms"))
+    if has_perf:
+        lines.append("")
+        lines.append("## Performance")
+        if metrics.get("latency_p50_ms") is not None:
+            lines.append(
+                f"- latency p50/p95: {metrics['latency_p50_ms']:.0f} / "
+                f"{metrics['latency_p95_ms']:.0f} ms (n={metrics['n_latency']})")
+        if metrics.get("ttft_p50_ms") is not None:
+            lines.append(
+                f"- ttft p50/p95: {metrics['ttft_p50_ms']:.0f} / "
+                f"{metrics['ttft_p95_ms']:.0f} ms (n={metrics['n_ttft']})")
+        if metrics.get("prompt_tokens") or metrics.get("completion_tokens"):
+            lines.append(
+                f"- tokens: {metrics['prompt_tokens']} prompt + "
+                f"{metrics['completion_tokens']} completion")
+        if metrics.get("rss_kb") is not None:
+            lines.append(f"- server RSS: {metrics['rss_kb'] / 1024:.0f} MB")
+        if metrics.get("cold_start_ms") is not None:
+            lines.append(f"- cold start: {metrics['cold_start_ms'] / 1000:.2f} s")
+        server = metrics.get("server") or {}
+        if server:
+            lines.append(
+                f"- server: {server.get('model') or '?'} "
+                f"(version {server.get('version') or '?'})")
     if failures:
         lines.append("")
         lines.append("## Threshold failures")
@@ -261,6 +342,31 @@ def selftest():
     want_tf = ["schema_validity 0.750 < 0.9", "correctness[ur] 0.000 < 0.6"]
     if tf != want_tf:
         failures.append(f"threshold check expected {want_tf}, got {tf}")
+
+    # Metric aggregation + gates: nearest-rank percentiles, and each perf gate
+    # fires only on recorded data.
+    if percentile([10, 20, 30, 40], 50) != 20:
+        failures.append("percentile p50")
+    if percentile([10, 20, 30, 40], 95) != 40:
+        failures.append("percentile p95")
+    if percentile([], 50) is not None:
+        failures.append("percentile empty")
+    perf_preds = [{"latency_ms": v, "ttft_ms": v / 2,
+                   "usage": {"prompt_tokens": 10, "completion_tokens": 5}}
+                  for v in (100.0, 300.0, 500.0, 900.0)]
+    metrics = collect_metrics(perf_preds, {"rss_kb": 4 * 1024 * 1024})
+    if metrics["latency_p95_ms"] != 900.0 or metrics["prompt_tokens"] != 40:
+        failures.append(f"collect_metrics {metrics}")
+    perf_fail = check_thresholds(
+        summarize(score(tasks, predictions, whitelist_keys={
+            "org.gnome.desktop.interface color-scheme"})),
+        {"schema_validity_min": 0.0, "correctness_min": {},
+         "ttft_warm_max_s": 0.1, "rss_max_gb": 1.0},
+        metrics)
+    if not any(f.startswith("ttft_p95") for f in perf_fail):
+        failures.append(f"ttft gate did not fire: {perf_fail}")
+    if not any(f.startswith("rss") for f in perf_fail):
+        failures.append(f"rss gate did not fire: {perf_fail}")
     if failures:
         print(f"selftest FAILED: {failures}")
         return 1
@@ -284,7 +390,11 @@ def main():
         parser.error("--tasks and --predictions are required (or --selftest)")
 
     tasks = load_jsonl(args.tasks)
-    predictions = load_jsonl(args.predictions)
+    rows = load_jsonl(args.predictions)
+    # run_tasks.py writes a header row first ({"run": ...}); predictions are the
+    # rest. A plain predictions file (no header) is also accepted.
+    header = rows[0] if rows and "run" in rows[0] else {}
+    predictions = rows[1:] if header else rows
     whitelist_keys = None
     if args.whitelist:
         whitelist_keys = {
@@ -294,11 +404,12 @@ def main():
         }
     results = score(tasks, predictions, whitelist_keys)
     summary = summarize(results)
+    metrics = collect_metrics(predictions, header)
     failures = []
     if args.thresholds:
         thresholds = json.loads(Path(args.thresholds).read_text(encoding="utf-8"))
-        failures = check_thresholds(summary, thresholds)
-    report = render(results, summary, failures)
+        failures = check_thresholds(summary, thresholds, metrics)
+    report = render(results, summary, failures, metrics)
     if args.out:
         Path(args.out).write_text(report, encoding="utf-8")
     print(report, end="")
