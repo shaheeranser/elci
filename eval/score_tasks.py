@@ -20,6 +20,13 @@ import math
 import sys
 from pathlib import Path
 
+# `text` is compared with exact keyword-set equality (norm_words). This is a
+# known, deliberate limitation pending OD-12 (specs/03-model-harness/design.md):
+# exact match scores a partial-but-correct extraction ("documents" for
+# "exchange semester documents") as wrong, and 4/39 seed labels contain words
+# absent from the input (alias/transliteration expansion) that the parser
+# cannot derive. Keep it exact here until the owner picks a metric; do not
+# silently loosen it, because naive containment is gamed by the echo failure.
 TEXT_FIELDS = ["text"]
 LIST_FIELDS = ["ext"]
 NUMERIC_FIELDS = ["size_min_mb", "limit"]

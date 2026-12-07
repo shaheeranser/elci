@@ -72,5 +72,8 @@ marked "unverified" below has never executed against a real model/server.
       large-model (8B) control scheduled off-hours via
       `eval/control_large_model.sh` to separate model-capability floor from
       pipeline/prompt defect. Blocked on OD-12 for a final read.
-- [ ] T13 (OD-12): define the `search_parse.text` matching metric; the current
-      exact keyword-set gate understates every model. Owner's decision.
+- [ ] T13 (OD-12): define the `search_parse.text` matching metric. Evidence
+      gathered 2026-12-07 (design.md §OD-12): exact=0.03–0.42, Jaccard≥0.5
+      =0.31–0.74, containment=0.53–0.86 but gamed by echo (31/36 echoes);
+      4/39 labels need alias/translation absent in 03. Owner's decision;
+      recommendation (c)+(a): fix the 4 labels + stop-word Jaccard threshold.

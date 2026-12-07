@@ -164,9 +164,73 @@ caveat that correctness numbers are provisional until OD-12 is settled.
 
 ## OD-12 — OPEN (2026-12-07): `text`-field matching definition
 
-How should `search_parse.text` be scored? Exact keyword-set equality (current)
-is too strict; subset/token-overlap is too loose (rewards echoing the request).
-Options for the owner: (a) token-Jaccard ≥ threshold, (b) required-keyword
-containment plus a "no full-input echo" veto, (c) human spot-check on a fixed
-sample. This is a threshold-methodology decision, so per agent-practices §3 the
-session does not pick it. It gates any final OD-08 read.
+**Why it exists.** `score_tasks.py` compares `search_parse.text` with exact
+keyword-set equality (`norm_words`, sorted tokens, case-folded). That is the
+single strictest gate in the harness, and it is doing more than "did the model
+get the gist" — it is asking the model to reproduce a free-form keyword string
+exactly. Because `text` is folded into *whole-task* correctness (a task with
+one `text` mismatch is wrong even if every filter is right), this gate alone
+caps `search_parse` correctness regardless of model quality.
+
+**Measured on real runs** (search_parse tasks that were schema-valid; this
+isolates the `text` field's own pass rate):
+
+| run | n | exact | Jaccard≥0.50 | Jaccard≥0.67 | containment | contain + echo-veto | echoes |
+|---|---|---|---|---|---|---|---|
+| 0.8B v1 (llama-server) | 36 | 0.03 | 0.31 | 0.08 | 0.86 | 0.06 | 31 |
+| 0.8B v1 (Ollama) | 39 | 0.13 | 0.36 | 0.21 | 0.74 | 0.21 | 21 |
+| qwen2.5-1.5b v1 | 39 | 0.18 | 0.44 | 0.26 | 0.82 | 0.28 | 23 |
+| qwen3.5-2b v2 | 19 | 0.42 | 0.74 | 0.42 | 0.53 | 0.53 | 0 |
+
+The table shows three traps, not just one:
+
+1. **Exact is too strict.** The 2B model's failed cases are things like
+   `want 'exchange semester documents' → got 'documents'` and
+   `want 'resume cv' → got 'resume'`. `documents` is not a *wrong* answer; it
+   is a less complete one. Exact match scores both 0.
+2. **Containment alone is worse — it is gamed by the echo bug.** 0.8B scores
+   **0.86** containment while echoing the full request in **31/36** tasks: a
+   sentence trivially "contains" every expected token. Any containment metric
+   must carry an explicit full-input-echo veto, which drops it to 0.06–0.28.
+3. **Jaccard is the honest middle.** It penalises the echo (many extra tokens)
+   and rewards partial extraction, and moves monotonically with model quality
+   (0.31 → 0.44 → 0.74), which makes it usable as a Gate metric.
+
+**The label problem underneath it (the real decision).** Exact match also
+penalises *correct* behaviour: 4 of 39 labels contain words that are **not in
+the input** and can only be produced by an alias table / translation that the
+milestone-03 parser does not have —
+
+- `t002` "show me my resume" → label `resume cv` (needs the resume↔cv alias)
+- `t016` "meri cv dikhao" → label `cv resume` (alias, reversed)
+- `t013`, `t042` "…tasveeren…" → label `tasveeren pictures` (transliteration
+  expansion)
+
+The remaining 35 labels are derivable from the input's content words. So
+roughly a tenth of `text` labels are unachievable in 03 by construction, and
+the `notes` for those tasks say so — but the *scorer* does not model it. This
+is arguably a task-set defect (02's milestone), surfaced here: either those
+labels should accept either form, or they belong to the alias-table milestone
+where the expansion actually happens. That cross-milestone question is why
+OD-12 cannot be settled by just picking a string metric.
+
+**Options for the owner:**
+
+- **(a) Jaccard ≥ ~0.5 on content words, stop-word-filtered** — recommended
+  for the Gate number: robust, echo-resistant, monotone with quality. Cost: a
+  tolerance threshold to justify against the frozen Gate-2 set.
+- **(b) Containment + echo veto** — closer to "did it extract the right
+  concepts", but the veto is doing the real work and is brittle at the margin.
+- **(c) Keep exact, but fix the 4 non-derivable labels** (accept either form,
+  or move them to the alias milestone) — smallest change, but leaves the gate
+  punishing partial-but-correct extraction of multi-word labels.
+- **(d) Sampled human spot-check** on a fixed subset — gold standard, but not
+  automatable, so it cannot gate a run.
+
+A defensible combination is **(c) + (a)**: fix the unachievable labels in the
+02 task set, and score the rest with a stop-word-filtered Jaccard threshold.
+Per agent-practices §3 the session does not pick this; it gates the final
+Gate-2 read and therefore OD-08. Note the frozen threshold file
+(`thresholds.gate2.json`) says nothing about `text` matching, so choosing a
+metric is not "editing a frozen threshold" — but it does change what
+"correctness ≥ 0.80" means, so it should be recorded as a decision, dated.

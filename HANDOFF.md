@@ -42,10 +42,13 @@ This file is the first thing any session reads. The full protocol is
     first tier that separates is **2B** (0.23 on a 26-task subset) at ~18 s
     p50 on CPU. Prompt iteration added (`--prompt v2`): it **fixes the English
     echo failure** (10/10) but not Urdu echo or field precision.
-  - **OD-12 NEW, OPEN** — the scorer's exact keyword-set match on `text`
-    understates every model (a relaxed re-score doubles 0.8B to 0.23, but a
-    naive relaxation rewards echo). Metric definition is the owner's call and
-    gates any final OD-08 read.
+  - **OD-12 NEW, OPEN** — `search_parse.text` matching. Elaborated in
+    `design.md` with measurements: exact=0.03–0.42, Jaccard≥0.5=0.31–0.74,
+    containment=0.53–0.86 but gamed by the echo bug (0.8B echoes 31/36 yet
+    scores 0.86 containment). Also: 4/39 seed labels need alias/translation the
+    03 parser cannot do (a 02-task-set defect surfaced). Recommendation is
+    (c)+(a): fix those 4 labels and score the rest with stop-word Jaccard.
+    Owner's call; gates the final OD-08 read.
   - **Off-hours control scheduled** (`cron` one-shot, 02:17 PKT): the
     `eval/control_large_model.sh` run of qwen3:8b + prompt v2, to prove whether
     the ~0.1 floor is model capability or a pipeline/prompt defect.
