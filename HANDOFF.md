@@ -33,8 +33,8 @@ This file is the first thing any session reads. The full protocol is
   (real Lifecycle + Capabilities probing) and the OD-04 socket-vs-HTTP
   decision. F2 (over-fetch tuning) waits on real-corpus latency on the
   orchestrator path (04).
-- **Workdir**: published at github.com/shaheeranser/elci; `main` is **ahead of
-  `origin/main` (unpushed)** — the milestone 01/02 completion commits. Hooks
+- **Workdir**: published at github.com/shaheeranser/elci; `main` is **in sync
+  with `origin/main`** (milestones 01/02 completion pushed 2026-12-07). Hooks
   are active in a checkout via `git config core.hooksPath scripts/hooks`.
 - **Verified vs unverified**: the Go scaffold, the eval stub pipeline, the
   engine package, and the Kensaku adapter are verified offline (build/vet/
