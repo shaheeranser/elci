@@ -92,6 +92,16 @@ Dependency direction: `cmd → core → {engine, model, config}`. `engine` and
 - Eval artifacts: committed under `eval/` — synthetic fixtures only.
 - Anything touching the owner's real corpus is local-only (HANDOFF register).
 
+## 5b. Research track (parallel to the ladder)
+
+[`specs/research-brief.md`](research-brief.md) is a self-contained mission
+brief for surveying open-source components that could substitute for one of
+our surfaces (parser, Urdu/multilingual handling, retrieval, OCR, structured
+output, GNOME, …). It is deliberately **not** a milestone: it runs in parallel,
+feeds every milestone, and produces recommendations rather than decisions. A
+session either codes or researches; the brief says which one you are by
+telling you to read it.
+
 ## 6. Milestone ladder
 
 `00-scaffolding` → `01-engine-interface` → `02-taskset` → `03-model-harness` →

@@ -75,6 +75,14 @@ This file is the first thing any session reads. The full protocol is
   normaliser, not another model swap. All 03 tasks are ticked; the only
   unexercised measure is cold start (not instrumented). Both the dedicated
   `llama-server` (Q4_K_M) and Ollama (Q8_0) paths were run.
+- **Research mission (can run in parallel with any milestone):** a
+  self-contained brief in [`specs/research-brief.md`](specs/research-brief.md)
+  for a session whose job is to survey what open source could substitute for a
+  component (parser, Urdu/multilingual treatment, retrieval, OCR, GNOME,
+  structured output, …). It names the surfaces from our code, the sub-agent
+  split, model assignments per role, evidence rules, and the output format.
+  This is the "borrow what others built" track, deliberately separate from
+  milestone work. Start a session with "implement specs/research-brief.md".
 - **Follow-ups blocked on the V3 sidecar spike** (not "next"): 01's F1
   (real Lifecycle + Capabilities probing) and the OD-04 socket-vs-HTTP
   decision. F2 (over-fetch tuning) waits on real-corpus latency on the

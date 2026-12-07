@@ -11,6 +11,11 @@ how state persists across sessions), and
 with [`specs/handoff.md`](specs/handoff.md) — summarized in
 [`HANDOFF.md`](HANDOFF.md) — if you are a fresh session on a fresh machine.
 
+If your mission is to survey what open source could replace a component, read
+[`specs/research-brief.md`](specs/research-brief.md) first — it is a
+self-contained brief (surfaces, sub-agent design, model assignment, output
+format). If your mission is coding, you do not need it.
+
 ## Session protocol (the persistence contract)
 
 1. **On session start**: read `HANDOFF.md` → `specs/architecture.md` → the
