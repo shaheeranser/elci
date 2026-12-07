@@ -173,8 +173,8 @@ would let the decision be made.
 | Kensaku data dirs | `~/.local/share/kensaku` (owner's), `~/.local/share/kensaku-eval-data` (pinned eval instance) | User data |
 | Model weights (GGUFs) | `$XDG_DATA_HOME`-style local paths; never in git | Size + license bookkeeping |
 | Downloaded `llama-server` CPU build + scratch GGUF (2026-12-07) | session scratchpad dir, not the repo | Binaries/weights, license + size |
-| Models already pulled into Ollama (2026-12-07), do **not** re-download: `qwen3.5:0.8b` (Q8), `qwen3.5:2b`, `qwen2.5:1.5b`, `qwen3:8b`, `smollm2:1.7b`, `granite3.1-dense:2b`, `tinyllama:1.1b` | Ollama's own store (`/usr/share/ollama/.ollama`) | Root-owned model store; weights. Kept deliberately for the 04 R11 transliteration work and re-runs. `qwen3.5:2b` was removed on request after the OD-08 sweep — re-pull if needed. |
-| `gemma4:e4b`, `qwen2.5-coder:0.5b` | Ollama's own store | Pre-existing owner models, unrelated to eval |
+| Models present in Ollama (2026-12-07) — do **not** re-download: `qwen3.5:0.8b` (Q8), `smollm2:1.7b`, `granite3.1-dense:2b`, `tinyllama:1.1b`; plus pre-existing `qwen2.5:1.5b`, `qwen3:8b`, `gemma4:e4b`, `qwen2.5-coder:0.5b` | Ollama's own store (`/usr/share/ollama/.ollama`) | Root-owned model store; weights. The sweep models are kept deliberately for the 04 R11 transliteration work and re-runs. |
+| Removed after the OD-08 sweep (re-pull if OD-08 revisits): `qwen3.5:2b`, `qwen3:1.7b`, `gemma3:1b` | Ollama's own store | Freed space; results already recorded in `specs/03-model-harness/design.md` |
 
 Anything committed under `eval/` is **synthetic** — generated fixtures only.
 The pre-commit hook fails the commit if private-corpus references appear.
