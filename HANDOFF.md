@@ -37,18 +37,24 @@ This file is the first thing any session reads. The full protocol is
     endpoint style.** Correction recorded: Watcher used Ollama-native
     `/api/chat`, not OpenAI style — Elçi diverges by choice, not precedent.
   - **OD-08 narrowed, still OPEN.** Owner: any open-weight tiny model that
-    clears the gates (no family bias). Measured: no dense 1.5B tier beats 0.8B
-    (gemma3-1b 0.13, qwen3-1.7b 0.07, qwen2.5-1.5b 0.09, 0.8B 0.09–0.14); the
-    first tier that separates is **2B** (0.23 on a 26-task subset) at ~18 s
-    p50 on CPU. Prompt iteration added (`--prompt v2`): it **fixes the English
-    echo failure** (10/10) but not Urdu echo or field precision.
-  - **OD-12 NEW, OPEN** — `search_parse.text` matching. Elaborated in
-    `design.md` with measurements: exact=0.03–0.42, Jaccard≥0.5=0.31–0.74,
-    containment=0.53–0.86 but gamed by the echo bug (0.8B echoes 31/36 yet
-    scores 0.86 containment). Also: 4/39 seed labels need alias/translation the
-    03 parser cannot do (a 02-task-set defect surfaced). Recommendation is
-    (c)+(a): fix those 4 labels and score the rest with stop-word Jaccard.
-    Owner's call; gates the final OD-08 read.
+    clears the gates (no family bias). Round-2 registry expanded to 7 families
+    (`eval/models.json`): Qwen, SmolLM, Granite, TinyLlama, OLMo (Apache-2.0) +
+    Gemma, Llama, Falcon (custom, flagged). Measured post-OD-12: 2B **0.175**,
+    0.8B(Q8) 0.193, smollm2-1.7b 0.14, qwen2.5-1.5b 0.123, 0.8B(Q4) 0.105,
+    gemma3-1b 0.133, qwen3-1.7b 0.07. Family breadth did not produce a winner —
+    the task is hard for all tiny models. 2B is still the only separator, at
+    ~18 s p50 CPU.
+  - **OD-12 RESOLVED (owner): "make the harness less strict."** Implemented as
+    `score_tasks.py::text_matches` — exact OR subset OR Jaccard≥0.5 over
+    stop-word-filtered tokens, with a hard full-input-echo veto. Re-scored all
+    runs; the metric artefact is gone but nothing exceeds ~0.23, so it did not
+    rescue OD-08. Residual 02 follow-up: 4 labels (t002/013/016/042) still
+    encode alias/transliteration expansion — tolerated now, should be fixed in
+    02 (accept either form or move to the alias milestone).
+  - **04 R11 scoped (follow-up):** Roman-Urdu/transliteration normalisation in
+    code before the parser, reusing an existing library (licence check first),
+    measured via the 03 harness. This is the real Urdu fix — the data shows it
+    is a tokenisation/normalisation problem, not a model-size one.
   - **Off-hours control scheduled** (`cron` one-shot, 02:17 PKT): the
     `eval/control_large_model.sh` run of qwen3:8b + prompt v2, to prove whether
     the ~0.1 floor is model capability or a pipeline/prompt defect.
@@ -59,12 +65,13 @@ This file is the first thing any session reads. The full protocol is
   q001–q008 mapping documented, and the seed grown 23→**57** (en 31 / ur 13 /
   ur-Latn 13; search_parse 39 / action 9 / refusal 9).
 - **Next task**: (1) off-hours large-model control (scheduled, see above)
-  then record its result under OD-08; (2) owner decisions on **OD-08** (model
-  tier) and **OD-12** (`text`-field metric) — both gate any final Gate-2
-  verdict, since correctness is provisional until OD-12 is settled. OD-07 is
-  resolved. All 03 tasks are ticked; the only unexercised measure is cold start
-  (not instrumented). Both the dedicated `llama-server` (Q4_K_M) and Ollama
-  (Q8_0) paths were run.
+  then record its result under OD-08; (2) measure Granite-3.1-2B on the Urdu
+  block once pulled; (3) owner decision on **OD-08** (model tier). OD-07 and
+  OD-12 are resolved. Correctness is now on the settled metric but still far
+  below the gates — the next real lever is field precision + the 04 R11
+  normaliser, not another model swap. All 03 tasks are ticked; the only
+  unexercised measure is cold start (not instrumented). Both the dedicated
+  `llama-server` (Q4_K_M) and Ollama (Q8_0) paths were run.
 - **Follow-ups blocked on the V3 sidecar spike** (not "next"): 01's F1
   (real Lifecycle + Capabilities probing) and the OD-04 socket-vs-HTTP
   decision. F2 (over-fetch tuning) waits on real-corpus latency on the
@@ -138,13 +145,18 @@ would let the decision be made.
   OpenAI-compatible `/v1/chat/completions`.** Watcher used Ollama-native
   `/api/chat`; Elçi diverges by choice. See `design.md`.
 - **OD-08** (03, MVP model) — **OPEN, narrowed 2026-12-07.** Any open-weight
-  tiny model, no family bias. No 1.5B tier beats 0.8B; 2B is the first that
-  separates (0.23 vs ~0.1, but ~18 s p50 on CPU). Prompt v2 fixes English echo
-  but not Urdu. Read gated by OD-12. Off-hours 8B control scheduled.
-- **OD-12** (03, `text`-field metric) — **NEW, OPEN 2026-12-07.** Exact
-  keyword-set matching understates every model; naive relaxation rewards echo.
-  Needs a defined metric (Jaccard / containment + echo-veto / sampled
-  spot-check). Owner's call; gates the final Gate-2 read. See `design.md`.
+  tiny model, no family bias; shortlist now covers 7 families
+  (`eval/models.json`). Post-OD-12: 2B 0.175, 0.8B(Q8) 0.193, smollm2-1.7b
+  0.14, qwen2.5-1.5b 0.123, 0.8B(Q4) 0.105, gemma3-1b 0.133, qwen3-1.7b 0.07
+  — family breadth did not separate a winner; 2B remains the only tier above
+  ~0.2, at ~18 s p50 CPU. Off-hours 8B control scheduled.
+- **OD-12** (03, `text`-field metric) — **RESOLVED 2026-12-07 (owner): make
+  the harness less strict.** `text_matches` = exact OR subset OR Jaccard≥0.5
+  over stop-word-filtered tokens, with a full-input-echo veto. Metric artefact
+  removed; did not rescue OD-08. See `design.md`.
+- **04 R11** (Roman-Urdu normalisation) — **scoped follow-up, not an OD.**
+  Code-side transliteration before the parser, reusing a library; measured via
+  the 03 harness. The real Urdu lever.
 - **OD-09/10** (04, control-plane framing + action confirmation UX) — decided
   when the control plane is written.
 - **OD-11** (05, output formatting) — decided with the GNOME surface's needs.

@@ -17,16 +17,18 @@ stdlib only. `--selftest` runs the built-in fixture and exits 0/1.
 import argparse
 import json
 import math
+import re
 import sys
 from pathlib import Path
 
-# `text` is compared with exact keyword-set equality (norm_words). This is a
-# known, deliberate limitation pending OD-12 (specs/03-model-harness/design.md):
-# exact match scores a partial-but-correct extraction ("documents" for
-# "exchange semester documents") as wrong, and 4/39 seed labels contain words
-# absent from the input (alias/transliteration expansion) that the parser
-# cannot derive. Keep it exact here until the owner picks a metric; do not
-# silently loosen it, because naive containment is gamed by the echo failure.
+# `text` matching (OD-12, resolved 2026-12-07 by the owner: "make the harness
+# less strict"). Exact keyword-set equality scored partial-but-correct
+# extractions as wrong ("documents" vs "exchange semester documents") and could
+# never accept the 4 alias/transliteration labels. `text_matches` below accepts
+# an exact set, a subset (partial extraction), or a Jaccard-similar set — but
+# vetoes full-input echo, which previously gamed containment (0.8B echoed
+# 31/36 requests yet scored 0.86 containment). Rationale and measurements:
+# specs/03-model-harness/design.md §OD-12.
 TEXT_FIELDS = ["text"]
 LIST_FIELDS = ["ext"]
 NUMERIC_FIELDS = ["size_min_mb", "limit"]
@@ -53,6 +55,53 @@ def norm_scalar(value):
 
 def norm_words(value):
     return sorted(w for w in str(value).strip().casefold().split() if w)
+
+
+# Filler that carries no search meaning. Kept deliberately small and
+# conservative: over-filtering would erase real content words (e.g. keep
+# "documents"), while these are grammatical scaffolding in en / ur-Latn.
+TEXT_STOPWORDS = frozenset("""
+find show get give me my the a an of from for in on to and or please that this
+these those all any with do kar de saari sab ki ke ka se mein me meri mera kya
+what is are was were be will would can could about over than larger smaller
+more most recent new naye purane
+""".split())
+
+
+def content_tokens(value):
+    """Case-folded content words of `text`: filler removed, digits dropped,
+    naive plural folded ("invoices" -> "invoice"). Sorted tuple for equality."""
+    out = set()
+    for word in re.findall(r"[\w\u0600-\u06FF]+", str(value or "").casefold()):
+        if word.isdigit() or word in TEXT_STOPWORDS:
+            continue
+        if len(word) > 3 and word.endswith("s") and not word.endswith("ss"):
+            word = word[:-1]
+        out.add(word)
+    return out
+
+
+def text_matches(expected, got, task_input):
+    """OD-12 rule for `search_parse.text`. True when the got terms are the
+    expected terms (exact), a subset of them (a partial but correct
+    extraction), or close enough by Jaccard (>= 0.5).
+
+    Full-input echo is always false: a model that copies the whole request into
+    `text` has not extracted anything, and without this veto containment-style
+    matching rewards exactly that failure.
+    """
+    want = content_tokens(expected)
+    have = content_tokens(got)
+    if not have:
+        return False
+    if have == want:
+        return True
+    if have <= want:            # partial extraction of the expected terms
+        return True
+    if have == content_tokens(task_input):   # echo of the request, not a parse
+        return False
+    union = want | have
+    return len(want & have) / len(union) >= 0.5 if union else False
 
 
 def norm_list(value):
@@ -84,12 +133,13 @@ def is_valid_shape(kind, parsed, whitelist_keys=None):
     return False
 
 
-def field_diffs(kind, expect, parsed):
+def field_diffs(kind, expect, parsed, task_input=""):
     """List of (field, expected, got) mismatches for a schema-valid pair."""
     diffs = []
     if kind == "search_parse":
         for f in TEXT_FIELDS:
-            if f in expect and norm_words(expect[f]) != norm_words(parsed.get(f, "")):
+            if f in expect and not text_matches(
+                    expect[f], parsed.get(f, ""), task_input):
                 diffs.append((f, expect[f], parsed.get(f)))
         for f in LIST_FIELDS:
             if f in expect and norm_list(expect[f]) != norm_list(parsed.get(f)):
@@ -290,7 +340,8 @@ def score(tasks, predictions, whitelist_keys=None):
             continue
         parsed = pred.get("parsed")
         valid = is_valid_shape(kind, parsed, whitelist_keys)
-        diffs = field_diffs(kind, task["expect"], parsed) if valid else []
+        diffs = field_diffs(
+            kind, task["expect"], parsed, task.get("input", "")) if valid else []
         results.append(
             {"id": task["id"], "kind": kind, "lang": task["lang"],
              "schema_valid": valid, "diffs": diffs,
@@ -349,6 +400,25 @@ def selftest():
     want_tf = ["schema_validity 0.750 < 0.9", "correctness[ur] 0.000 < 0.6"]
     if tf != want_tf:
         failures.append(f"threshold check expected {want_tf}, got {tf}")
+
+    # OD-12 text rule: exact, partial (subset), and fuzzy (Jaccard) all pass,
+    # but echoing the whole request must fail — that is the whole point of the
+    # veto (naive containment rewarded the echo bug).
+    cases = [
+        ("exchange semester documents", "exchange semester documents",
+         "get me the documents from my exchange semester", True),   # exact
+        ("exchange semester documents", "documents",
+         "get me the documents from my exchange semester", True),   # subset
+        ("resume cv", "resume", "show me my resume", True),         # alias label
+        ("tasveeren pictures", "tasveeren", "pichle saal ki tasveeren", True),
+        ("pdf", "find pdf files in university", 
+         "find pdf files in university", False),                    # echo veto
+        ("invoice", "pictures", "invoices from march", False),      # unrelated
+        ("", "anything", "some input", False),                      # empty got
+    ]
+    for want, got, inp, expect_ok in cases:
+        if text_matches(want, got, inp) != expect_ok:
+            failures.append(f"text_matches({want!r},{got!r}) != {expect_ok}")
 
     # Metric aggregation + gates: nearest-rank percentiles, and each perf gate
     # fires only on recorded data.

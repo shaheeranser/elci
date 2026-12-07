@@ -42,3 +42,14 @@ Drafted round 1; implementation starts after 03 proves the parser layer.
 - **R10**: WHEN the sidecar engine is down, the daemon SHALL supervise
   restart (backoff) and reflect engine state in `State` responses; soft
   priorities only (D14).
+
+## Language normalisation
+
+- **R11** (follow-up, scoped in design.md): THE SYSTEM SHALL normalise
+  Roman-Urdu / transliterated input to a canonical form in code before the
+  parser (not rely on the model), reusing an existing transliteration or Urdu
+  NLP implementation rather than writing one, with its licence recorded in
+  `specs/architecture.md` §7. Acceptance is measured in the 03 harness on the
+  frozen seed set: ur-Latn correctness improves with no English regression.
+  Library choice, target form, and storage (config alias table vs constant)
+  are left open pending a licence + quality check.

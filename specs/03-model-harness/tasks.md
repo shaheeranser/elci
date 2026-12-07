@@ -72,8 +72,12 @@ marked "unverified" below has never executed against a real model/server.
       large-model (8B) control scheduled off-hours via
       `eval/control_large_model.sh` to separate model-capability floor from
       pipeline/prompt defect. Blocked on OD-12 for a final read.
-- [ ] T13 (OD-12): define the `search_parse.text` matching metric. Evidence
-      gathered 2026-12-07 (design.md §OD-12): exact=0.03–0.42, Jaccard≥0.5
-      =0.31–0.74, containment=0.53–0.86 but gamed by echo (31/36 echoes);
-      4/39 labels need alias/translation absent in 03. Owner's decision;
-      recommendation (c)+(a): fix the 4 labels + stop-word Jaccard threshold.
+- [x] T13 (OD-12): "make the harness less strict" — implemented
+      `score_tasks.py::text_matches`: exact OR subset OR Jaccard≥0.5 over
+      stop-word-filtered content tokens, with a full-input-echo veto;
+      selftest covers all four branches incl. the echo trap. All recorded runs
+      re-scored (design.md §OD-12). *(2026-12-07, owner-directed.)*
+- [ ] T14 (02 follow-up): the 4 labels that require alias/transliteration
+      expansion (t002/t013/t016/t042) are now tolerated, not fixed. The 02 task
+      set should accept either form, or those tasks move to the alias milestone
+      (04 R5). Not a 03 blocker.

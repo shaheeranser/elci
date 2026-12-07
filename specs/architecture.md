@@ -108,3 +108,16 @@ Rules: stdlib first; each addition needs a one-line justification here plus a
 license check (allow MIT/BSD/ISC/Apache-2.0; flag MPL-2.0; no GPL/AGPL in
 Elçi's own binaries — AGENTS rule + ADR 0001 §2.8). Kensaku sidecar's
 dependency posture is Kensaku's own (documented in `NOTICE.md`).
+
+### Model licences (eval shortlist)
+
+Model weights are not linked into Elçi's binaries, but they are still recorded
+with a licence in `eval/models.json` (the round-2 shortlist). The same
+allowlist applies: **Apache-2.0 / MIT / BSD / ISC are clean; custom licences
+(Llama 3.2 Community, Gemma Terms, Falcon LLM License, StableLM, InternLM) are
+flagged and may be *evaluated* but not bundled in a distribution without an
+owner decision.** Round-2 family coverage (2026-12-07): Qwen (0.8B/2B/4B),
+SmolLM2-1.7B, granite-3.1-2b, tinyllama-1.1b, OLMo-2-1B — all Apache-2.0;
+gemma-3-1b, llama-3.2-1b, falcon3-1b — custom, flagged. Adding a dependency on
+a transliteration/Urdu-NLP library (04 R11) follows this same rule: licence in
+this table before the import.

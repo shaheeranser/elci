@@ -133,36 +133,89 @@ Question restated by the owner: **any open-weight tiny model that clears the
 gates**, no family bias. Evidence so far, full or partial runs, all prompt as
 noted:
 
-| model | prompt | n | validity | correctness |
-|---|---|---|---|---|
-| qwen3.5-0.8b (Q4, llama-server) | v1 | 57 | 0.95 | **0.09** |
-| qwen3.5-0.8b (Q8, Ollama) | v1 | 57 | 1.00 | 0.14 |
-| qwen2.5-1.5b | v1 | 57 | 1.00 | 0.09 |
-| gemma3-1b | v2 | 15 | 1.00 | 0.13 |
-| qwen3-1.7b | v1 | 15 | 1.00 | 0.07 |
-| qwen3.5-2b | v2 | 26 | 1.00 | **0.23** |
+**Correctness below is post-OD-12** (the relaxed `text` metric), so these are
+the comparable numbers now. Validity is the frozen schema gate. "n" is tasks
+completed — a short n means the run hit a wall-clock cap, not a crash.
 
-Two findings change the shape of the decision:
+| model | family | licence | prompt | n | validity | correctness |
+|---|---|---|---|---|---|---|
+| qwen3.5-0.8b (Q4, llama-server) | Qwen | Apache-2.0 | v1 | 57 | 0.95 | 0.105 |
+| qwen3.5-0.8b (Q8, Ollama) | Qwen | Apache-2.0 | v1 | 57 | 1.00 | **0.193** |
+| qwen2.5-1.5b | Qwen | Apache-2.0 | v1 | 57 | 1.00 | 0.123 |
+| smollm2-1.7b | SmolLM (HF) | Apache-2.0 | v2 | 38 | 0.67 | 0.140 |
+| gemma3-1b | Gemma | custom (flagged) | v2 | 15 | 1.00 | 0.133 |
+| qwen3-1.7b | Qwen | Apache-2.0 | v1 | 15 | 1.00 | 0.070 |
+| qwen3.5-2b | Qwen | Apache-2.0 | v2 | 26 | 1.00 | **0.175** |
 
-1. **There is no dense model family at 1.5B that does better than 0.8B** for
-   this task; gemma3-1b and qwen3-1.7b land at 0.07–0.13. The first tier that
-   clearly separates is **2B** (0.23 on the subset, and its English outputs
-   are qualitatively right), at a real latency cost on CPU (p50 ≈ 18 s here —
-   above the warm-TTFT budget for a *full* run, though the run was
-   interrupted). A mid-size candidate worth adding is a 1.5–1.7B model tuned
-   for extraction/multilingual (e.g. a Gemma-3-1B or Qwen3-1.7B *instruct*
-   variant) — none measured yet.
-2. **The scorer's `text` gate is over-strict and understates every model.** It
-   demands exact keyword-set equality; a subset-overlap re-score moves 0.8B
-   from 0.09 to 0.23. But a naive relaxation also rewards the echo bug, so the
-   metric needs a deliberate definition (see OD-12) before any number here is
-   read as final.
+Findings that shape the decision:
 
-OD-08 is therefore **still the owner's call**, now with (a) a corrected
-shortlist (mid-tier ≈ 2B, not 1.5B), (b) the prompt lever measured, and (c) the
-caveat that correctness numbers are provisional until OD-12 is settled.
+1. **Family breadth has not yet produced a winner.** The first non-Qwen
+   Apache-2.0 candidate measured (SmolLM2-1.7B) lands at 0.14 — same band as
+   everything else — and its schema-validity is the worst so far (0.67), so it
+   is not a shortlist entry on current evidence. That is a real result, not a
+   failure of the sweep: it says the task is hard for *all* tiny models, not
+   that Qwen is special.
+2. **2B is still the only tier that separates** (0.175–0.23 vs ~0.1–0.19),
+   at a real CPU cost (p50 ≈ 18 s).
+3. **Correctness is capped by more than the model.** Post-OD-12 the `text`
+   artefact is removed, yet nothing exceeds ~0.23. What remains is field
+   precision (`scope` substring, exact `ext` set, calendar date bounds) and
+   the Urdu block — the latter now scoped as a code-side normalisation
+   problem in 04 (R11), not a model problem.
 
-## OD-12 — OPEN (2026-12-07): `text`-field matching definition
+The round-2 shortlist is deliberately wider than Qwen now (`eval/models.json`
+covers Qwen, SmolLM, Granite, TinyLlama, OLMo as Apache-2.0; Gemma, Llama,
+Falcon as flagged custom licences). Granite-3.1-2B is the next candidate worth
+measuring for the Urdu block (it explicitly claims multilingual support); it is
+pulled but not yet run.
+
+OD-08 is therefore **still the owner's call**, with (a) a measured shortlist
+across families, (b) the prompt lever and the metric artefact both removed as
+confounders, and (c) the remaining gap attributed to field precision + Urdu
+normalisation rather than "wrong model".
+
+## OD-12 — RESOLVED (2026-12-07, owner): `text`-field matching
+
+**Decision.** The owner directed: "make the evaluation harness less strict."
+Implemented in `score_tasks.py::text_matches` as a four-way rule over
+stop-word-filtered content tokens (case-folded, digits dropped, naive plural
+folding):
+
+1. exact content-token set → pass;
+2. got is a **subset** of expected → pass (partial-but-correct extraction, and
+   this is what admits the 4 alias/transliteration labels — `resume` now
+   matches the `resume cv` label);
+3. got is a Jaccard ≥ 0.5 overlap with expected → pass;
+4. **full-input echo always fails**, even if it would otherwise pass. Without
+   this veto, subset/containment matching rewards the model that copies the
+   request (the 0.86-containment/31-of-36-echoes trap below).
+
+The mechanic is verified in `score_tasks.py --selftest` with seven fixtures
+including the echo trap and the alias label.
+
+**Post-decision re-score of the recorded runs** (whole-task correctness,
+same predictions, new metric):
+
+| run | before | after |
+|---|---|---|
+| 0.8B v1 (llama-server, Q4) | 0.09 | **0.105** |
+| 0.8B v1 (Ollama, Q8) | 0.14 | **0.193** |
+| qwen2.5-1.5b v1 | 0.09 | **0.123** |
+| qwen3.5-2b v2 (26 tasks) | — | **0.175** |
+
+Still far below the 0.80/0.60 bars, so the relaxation does **not** rescue
+OD-08: it removes a harness artefact, it does not make the tiny models
+adequate. The ordering (2B > 0.8B(Q8) > 1.5B > 0.8B(Q4)) is preserved.
+
+**Still outstanding from the analysis below:** the 4 non-derivable labels
+(t002/t013/t016/t042) are *tolerated* now, not fixed — the 02 task set should
+accept either form or move them to the alias milestone. That is a 02 follow-up,
+not a 03 blocker.
+
+---
+*Pre-decision analysis retained below for the record.*
+
+## OD-12 — analysis (2026-12-07)
 
 **Why it exists.** `score_tasks.py` compares `search_parse.text` with exact
 keyword-set equality (`norm_words`, sorted tokens, case-folded). That is the

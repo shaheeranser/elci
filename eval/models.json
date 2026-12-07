@@ -1,42 +1,120 @@
 {
-  "comment": "Pinned round-2 model set. Sizes are Q4_K_M GGUF file sizes from the HF quant tables (research repo models-and-runtime.md). Weights are local-only (HANDOFF register); this file records what and how, never where they live permanently.",
+  "comment": "Pinned round-2 model set, expanded 2026-12-07 to cover more open-weight families (the owner's ask: do not let the shortlist be 4-of-5 Qwen). Sizes are Q4_K_M GGUF approximations; fp16 byte counts measured from the HF blob API are noted where they were checked. Licences verified against the HF model card's license tag on 2026-12-07 — entries whose licence is NOT on the allowlist (Apache-2.0/MIT/BSD/ISC) are marked `license_flag` and must not ship in Elci's own distribution without an owner decision. Weights are local-only (HANDOFF register); this file records what and how, never where they live permanently.",
+  "license_policy": "allow Apache-2.0, MIT, BSD, ISC; flag MPL-2.0; no GPL/AGPL (specs/architecture.md §7). 'Other' custom licences (Llama, Gemma, Falcon, StableLM, InternLM) are flagged, not allowed by default.",
   "models": [
     {
       "name": "qwen3.5-0.8b",
+      "family": "Qwen",
       "repo": "unsloth/Qwen3.5-0.8B-GGUF",
       "quant": "Q4_K_M",
       "approx_size_bytes": 560988160,
       "license": "Apache-2.0",
-      "notes": "Native tool calling; hybrid DeltaNet architecture; 'more prone to thinking loops' per card — prompt design must keep it non-thinking.",
-      "serve": "llama-server -m <WEIGHTS> --host 127.0.0.1 --port 8081"
+      "notes": "Baseline tier. Native tool calling; hybrid DeltaNet architecture; 'more prone to thinking loops' per card — prompt design must keep it non-thinking (verified: it spends the whole budget on reasoning otherwise).",
+      "serve": "llama-server -m <WEIGHTS> --host 127.0.0.1 --port 8081 -c 4096"
     },
     {
       "name": "qwen3.5-2b",
+      "family": "Qwen",
       "repo": "unsloth/Qwen3.5-2B-GGUF",
       "quant": "Q4_K_M",
       "approx_size_bytes": 1385123840,
       "license": "Apache-2.0",
-      "notes": "BFCL-V4 43.6; default non-thinking.",
-      "serve": "llama-server -m <WEIGHTS> --host 127.0.0.1 --port 8081"
-    },
-    {
-      "name": "gemma-4-e2b",
-      "repo": "unsloth/gemma-4-E2B-it-GGUF",
-      "quant": "Q4_K_M",
-      "approx_size_bytes": 3382281420,
-      "license": "Apache-2.0 (gemma_4_license terms — verify current card before bundling, ADR V4)",
-      "notes": "E2B = 2.3B effective / 5.1B with PLE. Known llama.cpp rough edges: array-typed tool schemas crash its Jinja (#21433) — keep schemas scalar; shared-KV breaks --cache-reuse.",
-      "serve": "llama-server -m <WEIGHTS> --host 127.0.0.1 --port 8081"
+      "notes": "Strongest tiny tier measured so far (0.175-0.23 corrected correctness vs ~0.1 for 0.8B); ~18 s p50 on the CPU bench, which is the latency cost to watch.",
+      "serve": "llama-server -m <WEIGHTS> --host 127.0.0.1 --port 8081 -c 4096"
     },
     {
       "name": "qwen3.5-4b",
+      "family": "Qwen",
       "repo": "unsloth/Qwen3.5-4B-GGUF",
       "quant": "Q4_K_M",
       "approx_size_bytes": 4000000000,
       "license": "Apache-2.0",
       "notes": "Ceiling tier; size approximate (Ollama tag range) — verify on download.",
       "optional": true,
-      "serve": "llama-server -m <WEIGHTS> --host 127.0.0.1 --port 8081"
+      "serve": "llama-server -m <WEIGHTS> --host 127.0.0.1 --port 8081 -c 4096"
+    },
+    {
+      "name": "smollm2-1.7b",
+      "family": "SmolLM (HuggingFace)",
+      "repo": "HuggingFaceTB/SmolLM2-1.7B-Instruct",
+      "quant": "Q4_K_M",
+      "approx_size_bytes": 1050000000,
+      "license": "Apache-2.0",
+      "notes": "Deliberately built for on-device; small English-centric training. fp16 total 3.42 GB measured. Strong multilingual/Urdu performance is NOT expected — included as a clean Apache-2.0 non-Qwen data point.",
+      "serve": "llama-server -m <WEIGHTS> --host 127.0.0.1 --port 8081 -c 4096"
+    },
+    {
+      "name": "granite-3.1-2b",
+      "family": "IBM Granite",
+      "repo": "ibm-granite/granite-3.1-2b-instruct",
+      "quant": "Q4_K_M",
+      "approx_size_bytes": 1500000000,
+      "license": "Apache-2.0",
+      "notes": "Enterprise-tuned; explicitly claims multilingual support (12 languages incl. some Indic). Worth testing for the Urdu block. fp16 total 5.07 GB measured.",
+      "serve": "llama-server -m <WEIGHTS> --host 127.0.0.1 --port 8081 -c 4096"
+    },
+    {
+      "name": "tinyllama-1.1b",
+      "family": "TinyLlama",
+      "repo": "TinyLlama/TinyLlama-1.1B-Chat-v1.0",
+      "quant": "Q4_K_M",
+      "approx_size_bytes": 700000000,
+      "license": "Apache-2.0",
+      "notes": "Old, English-only, 2T-token Llama-2 architecture. Included as a floor reference / licence-clean control; not a serious candidate.",
+      "serve": "llama-server -m <WEIGHTS> --host 127.0.0.1 --port 8081 -c 4096"
+    },
+    {
+      "name": "olmo-2-1b",
+      "family": "OLMo (Allen AI)",
+      "repo": "allenai/OLMo-2-0425-1B-Instruct",
+      "quant": "Q4_K_M",
+      "approx_size_bytes": 800000000,
+      "license": "Apache-2.0",
+      "notes": "Fully open (data + code + weights). English-only in practice. Use the 0425 revision: the 1124 card carries no licence tag and is gated. fp16 total 2.97 GB measured.",
+      "serve": "llama-server -m <WEIGHTS> --host 127.0.0.1 --port 8081 -c 4096"
+    },
+    {
+      "name": "gemma-3-1b",
+      "family": "Gemma (Google)",
+      "repo": "google/gemma-3-1b-it",
+      "quant": "Q4_K_M",
+      "approx_size_bytes": 800000000,
+      "license": "Gemma Terms of Use (custom)",
+      "license_flag": "custom licence — gated download, not on the allowlist. Evaluate, do not bundle, until an owner decision (same posture as gemma-4-e2b below).",
+      "notes": "Strong multilingual claim (140+ languages), which is exactly the Urdu gap. Gated on HF. fp16 total 2.0 GB measured.",
+      "serve": "llama-server -m <WEIGHTS> --host 127.0.0.1 --port 8081 -c 4096"
+    },
+    {
+      "name": "llama-3.2-1b",
+      "family": "Llama (Meta)",
+      "repo": "meta-llama/Llama-3.2-1B-Instruct",
+      "quant": "Q4_K_M",
+      "approx_size_bytes": 800000000,
+      "license": "Llama 3.2 Community License (custom)",
+      "license_flag": "custom licence — gated download, not on the allowlist; has a 700M-MAU clause. Evaluate, do not bundle without an owner decision.",
+      "notes": "Very widely deployed 1B; English + 7 supported languages (no Urdu). Good baseline for 'what does a well-tuned 1B do'. fp16 total 2.47 GB measured.",
+      "serve": "llama-server -m <WEIGHTS> --host 127.0.0.1 --port 8081 -c 4096"
+    },
+    {
+      "name": "falcon3-1b",
+      "family": "Falcon (TII)",
+      "repo": "tiiuae/Falcon3-1B-Instruct",
+      "quant": "Q4_K_M",
+      "approx_size_bytes": 800000000,
+      "license": "Falcon LLM License (custom)",
+      "license_flag": "custom licence (falcon-llm-license), not on the allowlist.",
+      "notes": "Claims multilingual coverage. Included for family breadth; flag blocks bundling.",
+      "serve": "llama-server -m <WEIGHTS> --host 127.0.0.1 --port 8081 -c 4096"
+    },
+    {
+      "name": "gemma-4-e2b",
+      "family": "Gemma (Google)",
+      "repo": "unsloth/gemma-4-E2B-it-GGUF",
+      "quant": "Q4_K_M",
+      "approx_size_bytes": 3382281420,
+      "license": "Apache-2.0 (gemma_4_license terms — verify current card before bundling, ADR V4)",
+      "notes": "E2B = 2.3B effective / 5.1B with PLE. Known llama.cpp rough edges: array-typed tool schemas crash its Jinja (#21433) — keep schemas scalar; shared-KV breaks --cache-reuse.",
+      "serve": "llama-server -m <WEIGHTS> --host 127.0.0.1 --port 8081 -c 4096"
     }
   ]
 }
