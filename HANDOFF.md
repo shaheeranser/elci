@@ -12,31 +12,40 @@ This file is the first thing any session reads. The full protocol is
 
 ## Current state (update this block every session)
 
-- **Active milestone**: `01-engine-interface` (see
-  `specs/01-engine-interface/tasks.md`). All eleven tasks (T1–T11) are ticked:
-  wire schemas, the Kensaku HTTP/MCP adapter, post-filter + over-fetch, the
-  filter compiler, and the live smoke test. Two follow-ups (F1 lifecycle/
-  capability probing, F2 over-fetch tuning) wait on the V3 sidecar spike.
-  Milestone 00 (scaffolding) is complete.
-- **Next task**: 01 is functionally complete but not yet owner-reviewed /
-  committed as a milestone close. Next session: owner review of 01, then
-  `02-taskset` (see `specs/02-taskset/tasks.md`). F1 unblocks when V3 lands.
-- **Workdir**: published at github.com/shaheeranser/elci (`main` tracks
-  `origin/main`); hooks are active in the owner's checkout via
+- **Active milestone**: `01-engine-interface` — **functionally complete, not
+  yet owner-reviewed**. All eleven tasks (T1–T11) are ticked in
+  `specs/01-engine-interface/tasks.md`: wire schema + drift test, the Kensaku
+  HTTP/MCP adapter, post-filter + over-fetch, the filter compiler, and the
+  live T11 smoke test. Commits `bf73e73`, `6bdb2f7`, `9d1d338`, `7aa0c4e` are
+  on `main` and on `origin/main`. Milestone 00 is complete.
+- **Next task** (in order):
+  1. Owner review of milestone 01 → mark it complete (owner act; the session
+     does not self-approve).
+  2. Then `02-taskset` (`specs/02-taskset/tasks.md`): T4 (full schema
+     validation of the seed set) and T7/T8 (grow the seed set; document the
+     eval-set q001–q008 mapping) are the open items; T1–T3, T5–T6 are done.
+  3. **OD-06 is the next open decision** (02-taskset date grounding) — surface
+     it to the owner before writing date-relative test expectations.
+- **Follow-ups blocked on the V3 sidecar spike** (not "next"): 01's F1
+  (real Lifecycle + Capabilities probing) and the OD-04 socket-vs-HTTP
+  decision. F2 (over-fetch tuning) waits on real-corpus latency on the
+  orchestrator path (04).
+- **Workdir**: published at github.com/shaheeranser/elci; `main` ==
+  `origin/main` at `7aa0c4e`. Hooks are active in a checkout via
   `git config core.hooksPath scripts/hooks`.
 - **Verified vs unverified**: the Go scaffold, the eval stub pipeline, the
   engine package, and the Kensaku adapter are verified offline (build/vet/
   gofmt/test + scorer selftest). The adapter's happy path is additionally
   verified against a **live** `kensaku-cli 1.0.20 serve` on the bench
-  (2026-12-06, T11 smoke test; wire shapes recorded in `testdata/`). Still
-  unverified: `eval/serve.sh` + the `run_tasks.py` HTTP path against a real
-  model server, and the Kensaku daemon's Unix-socket method set (V3).
-- **Open decisions**: OD-01/02/03 RESOLVED (see
-  `specs/00-scaffolding/design.md`). Still open: OD-04/05
-  (01-engine-interface — HTTP default and 3× over-fetch are working values,
-  not locked; see 01 `design.md` "Open decisions"), OD-06 (02-taskset),
-  OD-07/08 (03-model-harness), OD-09/10 (04-orchestrator-core), OD-11
-  (05-vertical-slice).
+  (2026-12-06, T11 smoke test; wire shapes recorded in
+  `internal/engine/kensaku/testdata/`). Still unverified: `eval/serve.sh` +
+  the `run_tasks.py` HTTP path against a real model server, and the Kensaku
+  daemon's Unix-socket method set (V3).
+- **Open decisions**: OD-01/02/03 RESOLVED (`specs/00-scaffolding/design.md`).
+  OD-04/05 remain open with working values only (01 `design.md`): HTTP
+  transport and 3× over-fetch are implemented defaults, **not locked**. Next
+  to resolve in ladder order is **OD-06** (02); then OD-07/08 (03),
+  OD-09/10 (04), OD-11 (05). See the note below on what each waits for.
 
 ## How to resume (any machine, any agent)
 
@@ -50,9 +59,34 @@ This file is the first thing any session reads. The full protocol is
    python3 eval/score_tasks.py --selftest   # eval scorer fixture
    git config core.hooksPath scripts/hooks
    ```
+   Optional, needs a live Kensaku on the bench (skipped otherwise):
+   ```sh
+   kensaku-cli serve --port 8765 &
+   ELCI_KENSAKU_SMOKE=1 ELCI_KENSAKU_URL=http://127.0.0.1:8765 \
+     ELCI_KENSAKU_TOKEN_FILE="$XDG_CONFIG_HOME/kensaku/http.token" \
+     go test ./internal/engine/kensaku -run TestSmoke -v
+   ```
 4. Work the next open task. When done: tick it in `tasks.md`, keep the build
    green, commit with a labelled message. If a session ends without the spec
    tree updated, the session did not happen (see `AGENTS.md`).
+
+## Open decisions — what each waits for
+
+An OD is the owner's to resolve (`specs/agent-practices.md` §3); a session may
+not pick a value. The ladder order is below; "waits for" is the evidence that
+would let the decision be made.
+
+- **OD-04** (01, engine transport HTTP vs socket) — waits for the V3 sidecar
+  spike to prove the daemon socket method set. HTTP is the working default.
+- **OD-05** (01, over-fetch factor) — waits for real-corpus latency measured
+  on the orchestrator path (04). 3× is the working default.
+- **OD-06** (02, date grounding) — **the next decision**; needs the owner's
+  call on how "today" is anchored into parser tests before date-relative
+  expectations are written.
+- **OD-07/08** (03, endpoint style + MVP model) — wait for Gate-2 data.
+- **OD-09/10** (04, control-plane framing + action confirmation UX) — decided
+  when the control plane is written.
+- **OD-11** (05, output formatting) — decided with the GNOME surface's needs.
 
 ## Local-only register — never in this repo
 
