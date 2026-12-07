@@ -102,18 +102,71 @@ prompt is < 400 tokens). Pinning `-c 4096` (now the default, `ELCI_SERVER_CTX`
 to override) gives ~1.3 GB. The design's "pinned context" was not implemented;
 it is now.
 
-## Open decisions
+## Prompt iteration — v1 vs v2 (2026-12-07)
 
-- **OD-07: OpenAI-compat vs native endpoints.** Still OPEN, but now
-  well-evidenced: the OpenAI-compat `/v1/chat/completions` path was exercised
-  end-to-end on **both** a dedicated `llama-server` (b13045, authoritative
-  run) and Ollama. JSON-schema `response_format`, streaming, usage, and the
-  OpenAI-compat 400→`json_object` fallback all behave. The native/Ollama-format
-  path was tested only as a probe. Not resolved here — that is the owner's.
-- **OD-08: which model is "the" parser at MVP.** Still OPEN — and now has
-  evidence at two quantisations: the 0.8B tier clears schema-validity, warm
-  TTFT, RSS and cold-ish start, but **fails interpretation correctness by a
-  wide margin** on both Q4_K_M and Q8_0 (so not a quant artefact). The owner's
-  choice is between (a) iterating prompt/schema on 0.8B, (b) promoting the 2B
-  tier to presumptive default, or (c) requiring ≥2B for the MVP parser with
-  0.8B as a degraded mode. This session supplies the data; it does not decide.
+`run_tasks.py --prompt v1|v2` makes prompt shape a measured variable (design's
+"to be iterated against the task set"). v2 adds an explicit "extract keywords,
+never copy the whole request" rule plus three worked examples.
+
+Evidence (15-task subset, so directly comparable): on English, v2 **fixes the
+echo failure** — 0.8B went from copying the whole request into `text` to
+extracting keywords in 10/10 English search tasks. What v2 does **not** fix:
+Urdu-script queries still echo the input, and field precision (`scope`
+substring, `ext` exactness, date bounds) stays poor. So prompt shape was a
+first-order problem for English and is a second-order one for Urdu.
+
+## OD-07 — RESOLVED (2026-12-07, owner)
+
+**OpenAI-compatible `/v1/chat/completions` is the endpoint style.** The owner
+chose it explicitly. Recorded correction: Watcher did **not** use OpenAI style
+— its backend posts to Ollama-native `/api/chat`
+(`~/Projects/watcher/cli/internal/backend/ollama.go:129`). Elçi diverges from
+Watcher here by choice, not by precedent, and the design line that called
+Ollama-native the "fallback path for Ollama users" is superseded: Ollama is
+reached through its OpenAI-compat endpoint (`/v1/chat/completions`) with
+`--model`. The runner's 400-fallback is now OpenAI `json_object`, not the
+Ollama-native `format` field.
+
+## OD-08 — OPEN, narrowed (2026-12-07)
+
+Question restated by the owner: **any open-weight tiny model that clears the
+gates**, no family bias. Evidence so far, full or partial runs, all prompt as
+noted:
+
+| model | prompt | n | validity | correctness |
+|---|---|---|---|---|
+| qwen3.5-0.8b (Q4, llama-server) | v1 | 57 | 0.95 | **0.09** |
+| qwen3.5-0.8b (Q8, Ollama) | v1 | 57 | 1.00 | 0.14 |
+| qwen2.5-1.5b | v1 | 57 | 1.00 | 0.09 |
+| gemma3-1b | v2 | 15 | 1.00 | 0.13 |
+| qwen3-1.7b | v1 | 15 | 1.00 | 0.07 |
+| qwen3.5-2b | v2 | 26 | 1.00 | **0.23** |
+
+Two findings change the shape of the decision:
+
+1. **There is no dense model family at 1.5B that does better than 0.8B** for
+   this task; gemma3-1b and qwen3-1.7b land at 0.07–0.13. The first tier that
+   clearly separates is **2B** (0.23 on the subset, and its English outputs
+   are qualitatively right), at a real latency cost on CPU (p50 ≈ 18 s here —
+   above the warm-TTFT budget for a *full* run, though the run was
+   interrupted). A mid-size candidate worth adding is a 1.5–1.7B model tuned
+   for extraction/multilingual (e.g. a Gemma-3-1B or Qwen3-1.7B *instruct*
+   variant) — none measured yet.
+2. **The scorer's `text` gate is over-strict and understates every model.** It
+   demands exact keyword-set equality; a subset-overlap re-score moves 0.8B
+   from 0.09 to 0.23. But a naive relaxation also rewards the echo bug, so the
+   metric needs a deliberate definition (see OD-12) before any number here is
+   read as final.
+
+OD-08 is therefore **still the owner's call**, now with (a) a corrected
+shortlist (mid-tier ≈ 2B, not 1.5B), (b) the prompt lever measured, and (c) the
+caveat that correctness numbers are provisional until OD-12 is settled.
+
+## OD-12 — OPEN (2026-12-07): `text`-field matching definition
+
+How should `search_parse.text` be scored? Exact keyword-set equality (current)
+is too strict; subset/token-overlap is too loose (rewards echoing the request).
+Options for the owner: (a) token-Jaccard ≥ threshold, (b) required-keyword
+containment plus a "no full-input echo" veto, (c) human spot-check on a fixed
+sample. This is a threshold-methodology decision, so per agent-practices §3 the
+session does not pick it. It gates any final OD-08 read.

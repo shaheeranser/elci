@@ -59,3 +59,18 @@ marked "unverified" below has never executed against a real model/server.
       (Devanagari), transliteration drift, and semantic misses — the design
       classifies this as data, not a harness bug. Raw outputs preserved in the
       predictions files for the owner's analysis.)*
+- [x] T10 (prompt iteration, design "to be iterated against the task set"):
+      `run_tasks.py --prompt v1|v2` + `--limit`. v2 adds extract-don't-copy
+      rules and worked examples. *(2026-12-07: v2 fixes the English echo
+      failure — 10/10 English search tasks extract keywords instead of
+      copying the request — but not Urdu-script echo or field precision.
+      Also: the runner now flushes each prediction to disk so an interrupted
+      real-model run is still scorable.)*
+- [x] T11 (OD-07): endpoint style resolved OpenAI-compat; runner fallback
+      moved to `json_object`. *(2026-12-07)*
+- [ ] T12 (OD-08 evidence): model shortlist measured at 0.8B/1B/1.5B/1.7B/2B;
+      large-model (8B) control scheduled off-hours via
+      `eval/control_large_model.sh` to separate model-capability floor from
+      pipeline/prompt defect. Blocked on OD-12 for a final read.
+- [ ] T13 (OD-12): define the `search_parse.text` matching metric; the current
+      exact keyword-set gate understates every model. Owner's decision.

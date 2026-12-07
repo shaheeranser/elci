@@ -32,19 +32,36 @@ This file is the first thing any session reads. The full protocol is
   does not fire; low Urdu correctness is semantic + script leakage (data, per
   design). Full record: `reports/03-model-harness/REPORT.md` (gitignored —
   local; both predictions + score files beside it).
+- **Follow-up in this session (OD-07/08 iteration, 2026-12-07):**
+  - **OD-07 RESOLVED (owner): OpenAI-compatible `/v1/chat/completions` is the
+    endpoint style.** Correction recorded: Watcher used Ollama-native
+    `/api/chat`, not OpenAI style — Elçi diverges by choice, not precedent.
+  - **OD-08 narrowed, still OPEN.** Owner: any open-weight tiny model that
+    clears the gates (no family bias). Measured: no dense 1.5B tier beats 0.8B
+    (gemma3-1b 0.13, qwen3-1.7b 0.07, qwen2.5-1.5b 0.09, 0.8B 0.09–0.14); the
+    first tier that separates is **2B** (0.23 on a 26-task subset) at ~18 s
+    p50 on CPU. Prompt iteration added (`--prompt v2`): it **fixes the English
+    echo failure** (10/10) but not Urdu echo or field precision.
+  - **OD-12 NEW, OPEN** — the scorer's exact keyword-set match on `text`
+    understates every model (a relaxed re-score doubles 0.8B to 0.23, but a
+    naive relaxation rewards echo). Metric definition is the owner's call and
+    gates any final OD-08 read.
+  - **Off-hours control scheduled** (`cron` one-shot, 02:17 PKT): the
+    `eval/control_large_model.sh` run of qwen3:8b + prompt v2, to prove whether
+    the ~0.1 floor is model capability or a pipeline/prompt defect.
 - **Completed milestones** (owner-reviewed): `00-scaffolding`;
   `01-engine-interface` and `02-taskset`, both **approved 2026-12-07**. 02's
   task list (T1–T8) is fully ticked: OD-06 resolved (calendar bounds, both
   bounds, per-task anchor), `eval/validate_tasks.py` added and CI-wired,
   q001–q008 mapping documented, and the seed grown 23→**57** (en 31 / ur 13 /
   ur-Latn 13; search_parse 39 / action 9 / refusal 9).
-- **Next task**: owner review of 03 (OD-07/08 decided from the Gate-2 data
-  now recorded in `specs/03-model-harness/design.md`). All 03 tasks are ticked;
-  the gate-2 numbers pass schema-validity + warm TTFT but fail interpretation
-  correctness on 0.8B — that is the input to OD-08, the owner's call. Both the
-  dedicated `llama-server` (Q4_K_M GGUF from `unsloth/Qwen3.5-0.8B-GGUF`) and
-  Ollama (Q8_0) paths were run; the one unexercised measure is cold start
-  (not instrumented).
+- **Next task**: (1) off-hours large-model control (scheduled, see above)
+  then record its result under OD-08; (2) owner decisions on **OD-08** (model
+  tier) and **OD-12** (`text`-field metric) — both gate any final Gate-2
+  verdict, since correctness is provisional until OD-12 is settled. OD-07 is
+  resolved. All 03 tasks are ticked; the only unexercised measure is cold start
+  (not instrumented). Both the dedicated `llama-server` (Q4_K_M) and Ollama
+  (Q8_0) paths were run.
 - **Follow-ups blocked on the V3 sidecar spike** (not "next"): 01's F1
   (real Lifecycle + Capabilities probing) and the OD-04 socket-vs-HTTP
   decision. F2 (over-fetch tuning) waits on real-corpus latency on the
@@ -114,14 +131,17 @@ would let the decision be made.
 - **OD-06** (02, date grounding) — **RESOLVED 2026-12-07** (owner): calendar
   boundaries, both bounds, per-task `reference_date` with `--reference-date`
   fallback. See `specs/02-taskset/design.md`.
-- **OD-07/08** (03, endpoint style + MVP model) — **evidence landed
-  2026-12-07, still OWNER-OPEN**. First Gate-2 data (`design.md` §Gate-2,
-  `reports/03-model-harness/REPORT.md`): on the authoritative `llama-server`
-  run 0.8B clears schema-validity (0.947), warm TTFT (p95 0.53 s) and RSS
-  (1310 MB) but fails interpretation correctness badly (en 0.10 / ur 0.15 /
-  ur-Latn 0.00); Ollama Q8_0 reproduces it. OD-07's OpenAI-compat default is
-  proven on both llama-server and Ollama; OD-08 must weigh prompt iteration on
-  0.8B vs promoting 2B.
+- **OD-07** (03, endpoint style) — **RESOLVED 2026-12-07 (owner):
+  OpenAI-compatible `/v1/chat/completions`.** Watcher used Ollama-native
+  `/api/chat`; Elçi diverges by choice. See `design.md`.
+- **OD-08** (03, MVP model) — **OPEN, narrowed 2026-12-07.** Any open-weight
+  tiny model, no family bias. No 1.5B tier beats 0.8B; 2B is the first that
+  separates (0.23 vs ~0.1, but ~18 s p50 on CPU). Prompt v2 fixes English echo
+  but not Urdu. Read gated by OD-12. Off-hours 8B control scheduled.
+- **OD-12** (03, `text`-field metric) — **NEW, OPEN 2026-12-07.** Exact
+  keyword-set matching understates every model; naive relaxation rewards echo.
+  Needs a defined metric (Jaccard / containment + echo-veto / sampled
+  spot-check). Owner's call; gates the final Gate-2 read. See `design.md`.
 - **OD-09/10** (04, control-plane framing + action confirmation UX) — decided
   when the control plane is written.
 - **OD-11** (05, output formatting) — decided with the GNOME surface's needs.

@@ -34,6 +34,15 @@ python3 eval/run_tasks.py --tasks eval/tasks.seed.jsonl \
 Generic OpenAI-compatible servers (e.g. Ollama at `:11434`) also need
 `--model <name>`; `llama-server` serves one model and ignores it.
 
+Prompt shape is a measured variable (`--prompt v1|v2`) and `--limit N` runs a
+cheap subset for iteration. v2 adds extract-don't-copy rules and worked
+examples; it fixes the English "echo the whole request into `text`" failure.
+Predictions are flushed per task, so an interrupted run is still scorable.
+
+Model / prompt comparison (OD-08, provisional until OD-12 settles the `text`
+metric) is in `specs/03-model-harness/design.md`. The off-hours large-model
+control is `eval/control_large_model.sh [model] [prompt]`.
+
 ## Thinking models
 
 Qwen3.5 reasons before answering. Without disabling it, the model spends the

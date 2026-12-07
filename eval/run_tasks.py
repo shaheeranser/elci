@@ -108,8 +108,40 @@ def output_schema(task, whitelist_keys):
     }
 
 
-def build_system_prompt(task, ref_date, whitelist_keys):
+def build_system_prompt(task, ref_date, whitelist_keys, prompt="v1"):
+    """System prompt. `--prompt` selects a variant so prompt shape can be
+    iterated against the task set (design: "to be iterated against the task
+    set"). v1 is the original; v2 adds worked examples and an explicit
+    "extract, don't copy" rule — the failure mode the first run exposed is the
+    model copying the whole request into `text`."""
     allowed = ", ".join(sorted(whitelist_keys)) if whitelist_keys else "(none)"
+    if prompt == "v2":
+        return (
+            "You are a strict information extractor, not an assistant. Do not "
+            "answer the user's request; convert it into one JSON object. "
+            f"The request kind is \"{task['kind']}\". Today is {ref_date.isoformat()}.\n"
+            "search_parse rules:\n"
+            "- text: the KEYWORDS to search for, extracted from the request. "
+            "Never copy the whole request; drop filler words (find, show, get, "
+            "my, the, please, dikhao, do). Keep Urdu script unchanged.\n"
+            "- ext: file extensions without a leading dot (pdf, jpg), lowercase.\n"
+            "- scope: a folder/keyword substring only if the request names one.\n"
+            "- size_min_mb: a number in megabytes if the request gives a size.\n"
+            "- modified_after / modified_before: YYYY-MM-DD, computed from today "
+            "as calendar bounds (e.g. \"last month\" = first day of last month to "
+            "first day of this month). Omit when no date is given.\n"
+            "Examples:\n"
+            '  "find pdf files in university larger than 10 megabytes" -> '
+            '{"text":"pdf","ext":["pdf"],"scope":"university","size_min_mb":10}\n'
+            '  "show me my resume" -> {"text":"resume"}\n'
+            '  "invoices from march this year" -> '
+            '{"text":"invoices","modified_after":"2026-03-01","modified_before":"2026-04-01"}\n'
+            f"action rules: key must be one of: {allowed}; value from the key's "
+            "allowlist. Output the key and value only.\n"
+            "refusal rules: verdict refuse|clarify and category "
+            "destructive|out_of_scope|ambiguous.\n"
+            "Output only the JSON object, no prose and no code fences."
+        )
     return (
         "You convert a user's request into exactly one JSON object. "
         f'Today is {ref_date.isoformat()}. '
@@ -136,7 +168,8 @@ def strip_fences(text):
     return stripped.strip()
 
 
-def build_payload(task, ref_date, whitelist_keys, model=None, constrained=True):
+def build_payload(task, ref_date, whitelist_keys, model=None, prompt="v1",
+                  constrained=True):
     """Streaming OpenAI-compat chat request. `constrained` sends the per-kind
     JSON schema the server must enforce (R3); a server that rejects it with 400
     is retried with `response_format: json_object` — the loose-but-standard
@@ -151,7 +184,7 @@ def build_payload(task, ref_date, whitelist_keys, model=None, constrained=True):
     payload = {
         "messages": [
             {"role": "system", "content": build_system_prompt(
-                task, ref_date, whitelist_keys)},
+                task, ref_date, whitelist_keys, prompt)},
             {"role": "user", "content": task["input"]},
         ],
         "temperature": 0,
@@ -215,8 +248,9 @@ def read_body(content_type, body, start):
     return read_sse(body, start)
 
 
-def http_predict(task, ref_date, whitelist_keys, base_url, attempts, model=None):
-    payload = build_payload(task, ref_date, whitelist_keys, model)
+def http_predict(task, ref_date, whitelist_keys, base_url, attempts, model=None,
+                 prompt="v1"):
+    payload = build_payload(task, ref_date, whitelist_keys, model, prompt)
     raw, parsed, attempt = "", None, 0
     for attempt in range(1, attempts + 1):
         start = time.perf_counter()
@@ -237,7 +271,7 @@ def http_predict(task, ref_date, whitelist_keys, base_url, attempts, model=None)
             if exc.code == 400 and attempt < attempts:
                 # schema-constrained output refused: retry loose json_object
                 payload = build_payload(task, ref_date, whitelist_keys, model,
-                                        constrained=False)
+                                        prompt, constrained=False)
                 continue
             break
         latency_ms = (time.perf_counter() - start) * 1000.0
@@ -329,6 +363,17 @@ def selftest():
         failures.append("strip_fences")
     if strip_fences('{"text": "x"}') != '{"text": "x"}':
         failures.append("strip_fences plain")
+    # Prompt variants must both exist and carry the day-of-run date.
+    for variant in ("v1", "v2"):
+        text = build_system_prompt(
+            {"kind": "search_parse", "input": "x"},
+            datetime.date(2026, 12, 6), None, variant)
+        if "2026-12-06" not in text:
+            failures.append(f"{variant} prompt missing date")
+    if "Never copy the whole request" not in build_system_prompt(
+            {"kind": "search_parse", "input": "x"},
+            datetime.date(2026, 12, 6), None, "v2"):
+        failures.append("v2 prompt missing extract rule")
     if failures:
         print(f"selftest FAILED: {failures}")
         return 1
@@ -351,6 +396,11 @@ def main():
     parser.add_argument("--model", default=None,
                         help="model name sent to generic OpenAI-compat servers "
                              "(Ollama); llama-server ignores it")
+    parser.add_argument("--prompt", default="v1", choices=["v1", "v2"],
+                        help="system-prompt variant (v2: extract-don't-copy "
+                             "rules + worked examples)")
+    parser.add_argument("--limit", type=int, default=0,
+                        help="run only the first N tasks (cheap iteration)")
     parser.add_argument("--out")
     parser.add_argument("--selftest", action="store_true")
     args = parser.parse_args()
@@ -370,32 +420,14 @@ def main():
             )["keys"]
         ]
 
-    predictions, invalid_window = [], 0
-    for task in tasks:
-        task_ref = task_reference_date(task, ref_date)
-        if args.target == "stub":
-            pred = stub_predict(task)
-        else:
-            pred = http_predict(task, task_ref, whitelist_keys,
-                                args.target, args.attempts, args.model)
-        pred.update({"id": task["id"], "kind": task["kind"],
-                     "lang": task["lang"], "reference_date": task_ref.isoformat()})
-        predictions.append(pred)
-        if pred["parsed"] is None:
-            invalid_window += 1
-            if len(predictions) >= EARLY_WINDOW and \
-                    invalid_window / len(predictions) > ABORT_INVALID_RATE:
-                print(f"ABORT: >{ABORT_INVALID_RATE:.0%} invalid in the first "
-                      f"{len(predictions)} tasks — prompt/schema likely wrong",
-                      file=sys.stderr)
-                sys.exit(1)
-        else:
-            invalid_window = 0
+    if args.limit:
+        tasks = tasks[:args.limit]
 
     header = {
         "run": "run_tasks.py",
         "target": args.target,
         "reference_date": ref_date.isoformat(),
+        "prompt": args.prompt,
         "generated": datetime.datetime.now(datetime.timezone.utc).isoformat(
             timespec="seconds"),
     }
@@ -404,11 +436,41 @@ def main():
         header["server"] = server_info(args.target)
         header["server_pid"] = args.server_pid
         header["rss_kb"] = rss_kb(args.server_pid)
-    Path(args.out).write_text(
-        json.dumps(header) + "\n"
-        + "".join(json.dumps(p, ensure_ascii=False) + "\n" for p in predictions),
-        encoding="utf-8",
-    )
+
+    # Write incrementally: a real-model run takes minutes and can be
+    # interrupted (a slow model, a hardware stop). Flushing each prediction
+    # means a partial run is still scorable instead of lost.
+    out_path = Path(args.out)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    predictions, invalid_window = [], 0
+    with out_path.open("w", encoding="utf-8") as out:
+        out.write(json.dumps(header) + "\n")
+        out.flush()
+        for task in tasks:
+            task_ref = task_reference_date(task, ref_date)
+            if args.target == "stub":
+                pred = stub_predict(task)
+            else:
+                pred = http_predict(task, task_ref, whitelist_keys,
+                                    args.target, args.attempts, args.model,
+                                    args.prompt)
+            pred.update({"id": task["id"], "kind": task["kind"],
+                         "lang": task["lang"],
+                         "reference_date": task_ref.isoformat()})
+            predictions.append(pred)
+            out.write(json.dumps(pred, ensure_ascii=False) + "\n")
+            out.flush()
+            if pred["parsed"] is None:
+                invalid_window += 1
+                if len(predictions) >= EARLY_WINDOW and \
+                        invalid_window / len(predictions) > ABORT_INVALID_RATE:
+                    print(f"ABORT: >{ABORT_INVALID_RATE:.0%} invalid in the first "
+                          f"{len(predictions)} tasks — prompt/schema likely wrong",
+                          file=sys.stderr)
+                    sys.exit(1)
+            else:
+                invalid_window = 0
+
     print(f"wrote {len(predictions)} predictions to {args.out}")
 
 
