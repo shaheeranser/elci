@@ -7,9 +7,13 @@
 - `run_tasks.py` — produce predictions (stub target = offline pipeline proof; HTTP target = llama-server/Ollama OpenAI-compatible with JSON-schema-constrained output, streaming, TTFT + token/RSS capture). `--selftest` pins the schema/scorer contract offline.
 - `score_tasks.py` — offline scorer (validity, per-field correctness, refusal correctness, latency/TTFT/RSS, thresholds) with `--selftest`.
 - `thresholds.gate2.json` — FROZEN Gate-2 thresholds (research-repo DECISIONS Gate 2).
-- `models.json` — pinned round-2 model registry (weights stay local-only).
+- `models.json` — round-2 registry across families (Qwen, SmolLM, Granite, TinyLlama, OLMo Apache-2.0; Gemma/Llama/Falcon flagged custom). Weights stay local-only.
 - `machines.md` — machine sheets (agent-practices §4); a report cites the one it was measured on.
 - `serve.sh` — resident `llama-server` wrapper (health-wait, RAM-guard, version capture, `SERVER_PID=` for RSS).
+
+`text` scoring (OD-12): exact keyword set, OR a subset of it, OR Jaccard ≥ 0.5
+over stop-word-filtered tokens — but a full-input echo always fails. Rationale
+in `specs/03-model-harness/design.md`.
 
 Commands:
 
