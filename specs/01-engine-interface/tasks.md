@@ -70,3 +70,10 @@ daemon socket method set (no socket protocol spec exists upstream).
       probing. Blocks on the sidecar spike (OD-04 trigger).
 - [ ] F2: tune OD-05 (over-fetch factor) with real-corpus latency once the
       adapter is on the orchestrator path (04). Do not change 3× before data.
+
+## Completion
+
+- **Owner review 2026-12-07:** milestone 01 approved and marked complete.
+  Follow-ups F1 (real Lifecycle/Capabilities) and F2 (over-fetch tuning) stay
+  open on purpose — they block on the V3 sidecar spike and on 04's
+  orchestrator path respectively, not on milestone closure.

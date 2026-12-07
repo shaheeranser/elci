@@ -12,36 +12,30 @@ This file is the first thing any session reads. The full protocol is
 
 ## Current state (update this block every session)
 
-- **Active milestone**: `02-taskset` — **functionally complete, not yet
-  owner-reviewed**. All eight tasks (T1–T8) are ticked in
-  `specs/02-taskset/tasks.md`. This session: OD-06 surfaced to the owner and
-  resolved (calendar boundaries, both bounds, per-task `reference_date` with
-  `--reference-date` fallback); T4 added `eval/validate_tasks.py` (stdlib
-  JSON-Schema-subset validator + unique-id and whitelist cross-checks,
-  `--selftest`, wired into CI) and a kind-coupled `tasks.schema.json` (top-level
-  `oneOf` — an `action` task can no longer carry a `search_parse` expect); T8
-  added the q001–q008 mapping table in `eval/README.md`; T7 grew the seed set
-  from 23 to **57** tasks (t024–t057, agent-authored under owner direction; en
-  31 / ur 13 / ur-Latn 13; search_parse 39 / action 9 / refusal 9). Milestone
-  `01-engine-interface` is still awaiting owner review (the session does not
-  self-approve).
-- **Next task** (in order):
-  1. Owner review of milestone 01 → mark it complete (owner act).
-  2. Owner review of milestone 02 → mark it complete. The seed set is 57 of a
-     50–100 target; further **owner-authored** additions toward 100 are welcome
-     (agent additions land in `eval/tasks.draft.jsonl` for review, or directly
-     in the seed under explicit owner direction as this session did). Keep
-     `eval/validate_tasks.py --tasks eval/tasks.seed.jsonl --whitelist
-     eval/whitelist.json` green as it grows.
-  3. After 02, the next milestone is `03-model-harness`; its open decisions are
-     OD-07 (endpoint style) and OD-08 (MVP model), decided with Gate-2 data.
+- **Active milestone**: `03-model-harness` — **in progress**. T1–T7 (pinned
+  model registry, `serve.sh` wrapper, task runner, constrained-output path,
+  stub pipeline proof, report generator, token capture) landed and are
+  offline-verified in a prior session. Open: **T8** (first real model run) and
+  **T9** (Urdu-block diagnostics). T8 needs a locally downloaded GGUF +
+  llama-server — both local-only, never committed; results go under
+  `reports/03-model-harness/`.
+- **Completed milestones** (owner-reviewed): `00-scaffolding`;
+  `01-engine-interface` and `02-taskset`, both **approved 2026-12-07**. 02's
+  task list (T1–T8) is fully ticked: OD-06 resolved (calendar bounds, both
+  bounds, per-task anchor), `eval/validate_tasks.py` added and CI-wired,
+  q001–q008 mapping documented, and the seed grown 23→**57** (en 31 / ur 13 /
+  ur-Latn 13; search_parse 39 / action 9 / refusal 9).
+- **Next task**: 03 T8 — first real model run (Qwen3.5-0.8B) on the bench.
+  Requires a local GGUF and llama-server (not doable from the repo alone).
+  Then T9 (Urdu diagnostics if ur validity < 50% on that run). OD-07 (endpoint
+  style) and OD-08 (MVP model) resolve with that Gate-2 data.
 - **Follow-ups blocked on the V3 sidecar spike** (not "next"): 01's F1
   (real Lifecycle + Capabilities probing) and the OD-04 socket-vs-HTTP
   decision. F2 (over-fetch tuning) waits on real-corpus latency on the
   orchestrator path (04).
-- **Workdir**: published at github.com/shaheeranser/elci; `main` was at
-  `dd401ef` before this session. Hooks are active in a checkout via
-  `git config core.hooksPath scripts/hooks`.
+- **Workdir**: published at github.com/shaheeranser/elci; `main` is **ahead of
+  `origin/main` (unpushed)** — the milestone 01/02 completion commits. Hooks
+  are active in a checkout via `git config core.hooksPath scripts/hooks`.
 - **Verified vs unverified**: the Go scaffold, the eval stub pipeline, the
   engine package, and the Kensaku adapter are verified offline (build/vet/
   gofmt/test + scorer selftest + validator selftest; a satisfied-prediction

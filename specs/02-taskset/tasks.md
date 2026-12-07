@@ -63,3 +63,8 @@
   at 1.000. Milestone 02's task list (T1–T8) is complete; like milestone 01 it
   awaits owner review before being marked complete (the session does not
   self-approve milestone completion).
+
+## Completion
+
+- **Owner review 2026-12-07:** milestone 02 approved ("lgtm") and marked
+  complete.
