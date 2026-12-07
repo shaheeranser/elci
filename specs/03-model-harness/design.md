@@ -143,18 +143,23 @@ completed — a short n means the run hit a wall-clock cap, not a crash.
 | qwen3.5-0.8b (Q8, Ollama) | Qwen | Apache-2.0 | v1 | 57 | 1.00 | **0.193** |
 | qwen2.5-1.5b | Qwen | Apache-2.0 | v1 | 57 | 1.00 | 0.123 |
 | smollm2-1.7b | SmolLM (HF) | Apache-2.0 | v2 | 38 | 0.67 | 0.140 |
+| granite-3.1-2b | IBM Granite | Apache-2.0 | v2 | 35 | 0.61 | 0.175 |
 | gemma3-1b | Gemma | custom (flagged) | v2 | 15 | 1.00 | 0.133 |
 | qwen3-1.7b | Qwen | Apache-2.0 | v1 | 15 | 1.00 | 0.070 |
 | qwen3.5-2b | Qwen | Apache-2.0 | v2 | 26 | 1.00 | **0.175** |
 
 Findings that shape the decision:
 
-1. **Family breadth has not yet produced a winner.** The first non-Qwen
-   Apache-2.0 candidate measured (SmolLM2-1.7B) lands at 0.14 — same band as
-   everything else — and its schema-validity is the worst so far (0.67), so it
-   is not a shortlist entry on current evidence. That is a real result, not a
-   failure of the sweep: it says the task is hard for *all* tiny models, not
-   that Qwen is special.
+1. **Family breadth has not yet produced a winner.** SmolLM2-1.7B lands at
+   0.14 with the worst validity so far (0.67); Granite-3.1-2B ties 2B overall
+   (0.175) with weaker validity (0.61). Both are Apache-2.0 non-Qwen data
+   points, and neither beats the Qwen 2B tier. That is a real result: the task
+   is hard for *all* tiny models, not that Qwen is special.
+   **Granite has a striking shape, though:** best English of any model
+   measured (**0.258**) but **0.00 on Urdu script** — its multilingual claim
+   does not survive Urdu in this task. That reinforces finding 3: the Urdu
+   failure is not "we picked the wrong model", it is a representation problem
+   the model side cannot be bought out of.
 2. **2B is still the only tier that separates** (0.175–0.23 vs ~0.1–0.19),
    at a real CPU cost (p50 ≈ 18 s).
 3. **Correctness is capped by more than the model.** Post-OD-12 the `text`

@@ -39,11 +39,13 @@ This file is the first thing any session reads. The full protocol is
   - **OD-08 narrowed, still OPEN.** Owner: any open-weight tiny model that
     clears the gates (no family bias). Round-2 registry expanded to 7 families
     (`eval/models.json`): Qwen, SmolLM, Granite, TinyLlama, OLMo (Apache-2.0) +
-    Gemma, Llama, Falcon (custom, flagged). Measured post-OD-12: 2B **0.175**,
-    0.8B(Q8) 0.193, smollm2-1.7b 0.14, qwen2.5-1.5b 0.123, 0.8B(Q4) 0.105,
-    gemma3-1b 0.133, qwen3-1.7b 0.07. Family breadth did not produce a winner —
-    the task is hard for all tiny models. 2B is still the only separator, at
-    ~18 s p50 CPU.
+    Gemma, Llama, Falcon (custom, flagged). Measured post-OD-12: 0.8B(Q8)
+    0.193, qwen3.5-2b 0.175, granite-3.1-2b 0.175, smollm2-1.7b 0.14,
+    gemma3-1b 0.133, qwen2.5-1.5b 0.123, 0.8B(Q4) 0.105, qwen3-1.7b 0.07.
+    Family breadth did not produce a winner — the task is hard for all tiny
+    models. Granite is the instructive case: best English (0.258) but **0.00
+    on Urdu script**, so the Urdu gap is a representation problem, not a
+    model-choice one.
   - **OD-12 RESOLVED (owner): "make the harness less strict."** Implemented as
     `score_tasks.py::text_matches` — exact OR subset OR Jaccard≥0.5 over
     stop-word-filtered tokens, with a hard full-input-echo veto. Re-scored all
@@ -145,11 +147,11 @@ would let the decision be made.
   OpenAI-compatible `/v1/chat/completions`.** Watcher used Ollama-native
   `/api/chat`; Elçi diverges by choice. See `design.md`.
 - **OD-08** (03, MVP model) — **OPEN, narrowed 2026-12-07.** Any open-weight
-  tiny model, no family bias; shortlist now covers 7 families
-  (`eval/models.json`). Post-OD-12: 2B 0.175, 0.8B(Q8) 0.193, smollm2-1.7b
-  0.14, qwen2.5-1.5b 0.123, 0.8B(Q4) 0.105, gemma3-1b 0.133, qwen3-1.7b 0.07
-  — family breadth did not separate a winner; 2B remains the only tier above
-  ~0.2, at ~18 s p50 CPU. Off-hours 8B control scheduled.
+  tiny model, no family bias; shortlist covers 7 families (`eval/models.json`).
+  Post-OD-12: 0.8B(Q8) 0.193, qwen3.5-2b 0.175, granite-3.1-2b 0.175,
+  smollm2-1.7b 0.14, gemma3-1b 0.133, qwen2.5-1.5b 0.123, 0.8B(Q4) 0.105,
+  qwen3-1.7b 0.07 — no family separated a winner. Granite has the best English
+  (0.258) but 0.00 Urdu. Off-hours 8B control scheduled.
 - **OD-12** (03, `text`-field metric) — **RESOLVED 2026-12-07 (owner): make
   the harness less strict.** `text_matches` = exact OR subset OR Jaccard≥0.5
   over stop-word-filtered tokens, with a full-input-echo veto. Metric artefact
