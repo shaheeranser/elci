@@ -67,14 +67,16 @@ This file is the first thing any session reads. The full protocol is
   bounds, per-task anchor), `eval/validate_tasks.py` added and CI-wired,
   q001–q008 mapping documented, and the seed grown 23→**57** (en 31 / ur 13 /
   ur-Latn 13; search_parse 39 / action 9 / refusal 9).
-- **Next task**: (1) off-hours large-model control (scheduled, see above)
-  then record its result under OD-08; (2) measure Granite-3.1-2B on the Urdu
-  block once pulled; (3) owner decision on **OD-08** (model tier). OD-07 and
-  OD-12 are resolved. Correctness is now on the settled metric but still far
-  below the gates — the next real lever is field precision + the 04 R11
-  normaliser, not another model swap. All 03 tasks are ticked; the only
-  unexercised measure is cold start (not instrumented). Both the dedicated
-  `llama-server` (Q4_K_M) and Ollama (Q8_0) paths were run.
+- **Next task**: (1) owner decision on **OD-08** (model tier) — the 8B control
+  is now run and the shortlist is measured (see the 03 design correction + the
+  research sweep above); (2) implement the **deterministic output normaliser**
+  in 04 (enum coercion, extension defaults, scope aliasing, OD-06 date bounds) —
+  the research sweep measured that this, not model size, is what fails.
+  OD-07 and OD-12 are resolved. Correctness is on the settled metric; the real
+  lever is output conventions + the 04 R11 normaliser, not another model swap.
+  All 03 tasks are ticked; the only unexercised measure is cold start (not
+  instrumented). Both the dedicated `llama-server` (Q4_K_M) and Ollama (Q8_0)
+  paths were run, plus the qwen3:8b control.
 - **Research mission (can run in parallel with any milestone):** a
   self-contained brief in [`specs/research-brief.md`](specs/research-brief.md)
   for a session whose job is to survey what open source could substitute for a
@@ -83,6 +85,37 @@ This file is the first thing any session reads. The full protocol is
   split, model assignments per role, evidence rules, and the output format.
   This is the "borrow what others built" track, deliberately separate from
   milestone work. Start a session with "implement specs/research-brief.md".
+- **Research sweep RUN (2026-12-08) — result: swap almost nothing.** Full
+  deliverable: `reports/research/SUMMARY.md` + 38 notes in
+  `reports/research/studies/` + `reports/research/candidates.json` (all
+  gitignored, like other reports). 5 clusters, 35 candidates. **Keep**: Kensaku
+  engine/OCR/retrieval (Recoll is GPL + 404 on GitHub, DocFetcher stale/JVM,
+  Anytype non-OSI), llama.cpp serving (vLLM CPU ~7× slower), and
+  `response_format: json_schema` (llama-server already compiles it to GBNF via
+  `common/json-schema-to-grammar.cpp` — no Outlines/XGrammar needed).
+  **Adopt (recommendations, not decisions)**: a deterministic output normaliser
+  in 04 (enum coercion, `ext` defaults, `scope` alias, calendar date bounds —
+  this is the real lever, see below) and 04 R11's pure-Go curated alias table +
+  ported Urdu char-map (no transliteration library fits: all one-way, GPL, cgo,
+  or Brahmic-only; no language detector has an `ur-Latn` class).
+  **Awaiting owner**: nothing to adopt as a dependency yet; three trials are
+  queued in SUMMARY §"Trials worth running" (normaliser lift, MiniCPM5-2B,
+  Roman-Urdu tool-caller). `godbus/dbus` v5 is the recommended GNOME-surface
+  transport (BSD-2, native SearchProvider2 export, no GJS shim) — post-slice.
+- **Research sweep also found two 03 measurement defects (measured):**
+  (a) partial-run rows in the OD-08 table were scored against all 57 tasks, so
+  the **correctness** column is understated (granite 0.175→**0.286**,
+  qwen3.5-2b 0.175→**0.385**, smollm 0.140→**0.211**; every partial-run
+  model is subset-validity 1.000) — recorded in `specs/03-model-harness/design.md`;
+  `eval/control_large_model.sh` fixed to score only the tasks it ran. (b) The
+  off-hours **8B control ran** (`qwen3:8b`, 20-task sample): validity 1.000 /
+  correctness **0.400**, the **identical per-task pass/fail vector** as
+  qwen3.5-2B on the same 20 tasks. So the residual failures are output
+  conventions the prompt does not state, *not* model capacity — measured
+  support for 04 R11 (fix in code, don't swap models), and it qualifies OD-08
+  finding 2 ("2B is the only tier that separates"). Per-field attribution
+  across all runs: 160 deterministic-field misses vs 82 text ones.
+  **OD-08 itself remains OWNER-OPEN** (evidence narrowed, not resolved).
 - **Follow-ups blocked on the V3 sidecar spike** (not "next"): 01's F1
   (real Lifecycle + Capabilities probing) and the OD-04 socket-vs-HTTP
   decision. F2 (over-fetch tuning) waits on real-corpus latency on the
@@ -155,13 +188,20 @@ would let the decision be made.
 - **OD-07** (03, endpoint style) — **RESOLVED 2026-12-07 (owner):
   OpenAI-compatible `/v1/chat/completions`.** Watcher used Ollama-native
   `/api/chat`; Elçi diverges by choice. See `design.md`.
-- **OD-08** (03, MVP model) — **OPEN, narrowed 2026-12-07.** Any open-weight
-  tiny model, no family bias; shortlist covers 7 families (`eval/models.json`).
-  Post-OD-12: 0.8B(Q8) 0.193, qwen3.5-2b 0.175, granite-3.1-2b 0.175,
-  tinyllama-1.1b 0.158, smollm2-1.7b 0.14, gemma3-1b 0.133, qwen2.5-1.5b 0.123,
-  0.8B(Q4) 0.105, qwen3-1.7b 0.07 — no family separated a winner. Urdu script
-  is 0.00 for every model; Roman-Urdu varies (TinyLlama best at 0.308).
-  Off-hours 8B control scheduled.
+- **OD-08** (03, MVP model) — **OPEN, narrowed 2026-12-07; evidence added
+  2026-12-08.** Any open-weight tiny model, no family bias; shortlist covers 7
+  families (`eval/models.json`). Post-OD-12: 0.8B(Q8) 0.193, qwen3.5-2b 0.175,
+  granite-3.1-2b 0.175, tinyllama-1.1b 0.158, smollm2-1.7b 0.14, gemma3-1b
+  0.133, qwen2.5-1.5b 0.123, 0.8B(Q4) 0.105, qwen3-1.7b 0.07 — no family
+  separated a winner. **2026-12-08 correction**: those partial-run figures were
+  scored against all 57 tasks; on their own subsets granite is 0.286, qwen3.5-2b
+  0.385 and every partial-run model is validity 1.000 (see `design.md`). Urdu
+  script is 0.00 for every model; Roman-Urdu varies (TinyLlama best). The
+  **off-hours 8B control ran** (`qwen3:8b`, 20-task sample): validity 1.000,
+  correctness 0.400 — the same pass/fail vector as qwen3.5-2B, so the remaining
+  gap is output conventions the prompt does not state, not model capacity.
+  Shortlist unchanged; the owner's decision now waits on the 04 normaliser
+  lift, not another model.
 - **OD-12** (03, `text`-field metric) — **RESOLVED 2026-12-07 (owner): make
   the harness less strict.** `text_matches` = exact OR subset OR Jaccard≥0.5
   over stop-word-filtered tokens, with a full-input-echo veto. Metric artefact

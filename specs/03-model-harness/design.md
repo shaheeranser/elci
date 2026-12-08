@@ -183,6 +183,52 @@ across families, (b) the prompt lever and the metric artefact both removed as
 confounders, and (c) the remaining gap attributed to field precision + Urdu
 normalisation rather than "wrong model".
 
+## Measurement correction — partial-run scores in the table above (2026-12-08)
+
+Found during the research sweep (`reports/research/SUMMARY.md`). The scorer in
+`eval/score_tasks.py` marks a task with **no prediction** as schema-invalid.
+That is right for a full 57-task run, but a row with `n < 57` scored against
+**all 57** tasks counts every unrun task as a failure. Re-scoring each recorded
+predictions file on the tasks it actually contains (all-57 → subset):
+
+| model | n (file) | validity all-57 → subset | correctness all-57 → subset | table value |
+|---|---|---|---|---|
+| granite-3.1-2b v2 | 35 | 0.614 → **1.000** | 0.175 → **0.286** | 0.61 / 0.175 |
+| qwen3.5-2b v2 | 26 | 0.456 → **1.000** | 0.175 → **0.385** | 1.00 / 0.175 |
+| smollm2-1.7b v2 | 38 | 0.667 → **1.000** | 0.140 → **0.211** | 0.67 / 0.140 |
+| tinyllama-1.1b v2 | 46 | 0.807 → **1.000** | 0.158 → **0.196** | 0.81 / 0.158 |
+
+What this shows: the table's **correctness** column for every partial row is the
+all-57 figure and is understated (granite 0.175 is really 0.286, etc.). Its
+**validity** column is inconsistent: granite (0.61), smollm (0.67) and
+tinyllama (0.81) are the all-57 values, while qwen3.5-2b's 1.00 is the subset
+value (all-57 would be 0.456). Either way the "worst validity" remark for
+SmolLM/Granite (finding 1) is not supported by the files: on their own subsets
+**every model here is schema-valid at 1.000**. `n=57` rows are unaffected. The
+correctness ordering is preserved, so OD-08's "no family separated a winner"
+conclusion stands, but the partial-run columns are unreliable.
+`eval/control_large_model.sh` is fixed here to score only the tasks a sampled
+control ran; a future `score_tasks.py --only-predicted` would make this
+automatic for any caller.
+
+## Control run — is the pipeline or the model the limit? (2026-12-08, measured)
+
+The scheduled off-hours control (`eval/control_large_model.sh qwen3:8b v2`,
+`ELCI_CONTROL_LIMIT=20`) on the first 20 tasks: **schema-validity 1.000,
+correctness 0.400** (en 0.42 / ur 0.25 / ur-Latn 0.50). Compared with
+qwen3.5-2b on the *same 20 tasks*: **validity 1.000, correctness 0.400** — the
+**identical per-task pass/fail vector**. A 4× larger model does not move the
+residual failures, so they are not model capacity: they are output conventions
+the prompt does not state (`value:"dark"` vs `prefer-dark`; `ext` not inferred
+from `text`; `scope` not aliased; `last year` emitted as a rolling −365 d
+instead of the OD-06 calendar bounds). That is measured evidence for 04 R11's
+thesis — fix it in code, not by swapping models — and it qualifies finding 2
+("2B is still the only tier that separates"): at the 20-task prefix 2B and 8B
+are indistinguishable. Per-field attribution across all recorded runs
+(n=114 wrong `ur`/`ur-Latn` instances): deterministic-field misses **160**
+(`modified_before` 43, `scope` 37, `modified_after` 36, `ext` 34, `limit` 4,
+`size_min_mb` 6) vs `text`/transliteration misses **82**.
+
 ## OD-12 — RESOLVED (2026-12-07, owner): `text`-field matching
 
 **Decision.** The owner directed: "make the evaluation harness less strict."

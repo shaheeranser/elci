@@ -42,8 +42,27 @@ python3 eval/run_tasks.py \
   --reference-date "$REF" --whitelist eval/whitelist.json \
   "${limit_args[@]}" --out "$OUT"
 
+# Score only the tasks actually run. The scorer marks a task with no prediction
+# "invalid", which is correct for a full run but reports a sampled control as if
+# the model had failed every unrun task (a 20-task sample scored against all 57
+# read 0.351 validity when the sample itself was 1.000).
+if [ "${ELCI_CONTROL_FULL:-0}" != "1" ]; then
+  SUBSET="${OUT%.jsonl}.tasks.jsonl"
+  python3 - "$OUT" eval/tasks.seed.jsonl "$SUBSET" <<'PY'
+import json, sys
+pred_ids = {json.loads(l)["id"] for l in open(sys.argv[1]) if '"id"' in l}
+with open(sys.argv[2]) as src, open(sys.argv[3], "w") as out:
+    for line in src:
+        if line.strip() and json.loads(line)["id"] in pred_ids:
+            out.write(line)
+PY
+  tasks_args=(--tasks "$SUBSET")
+else
+  tasks_args=(--tasks eval/tasks.seed.jsonl)
+fi
+
 python3 eval/score_tasks.py \
-  --tasks eval/tasks.seed.jsonl --predictions "$OUT" \
+  "${tasks_args[@]}" --predictions "$OUT" \
   --whitelist eval/whitelist.json --thresholds eval/thresholds.gate2.json \
   --out "$SCORE"
 
