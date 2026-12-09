@@ -23,6 +23,14 @@ This file is the first thing any session reads. The full protocol is
   verification). Approval conversations are tested with a stub authenticator
   and runner. Sidecar supervision, live model verification, and the stub
   engine integration remain open.
+- **Milestone 04 verification** (2026-12-09): added behavior tests for
+  concurrent first-run config, the protected approval boundary, and a
+  pre-existing non-socket file. Five actual CLI outputs passed contract
+  checks and await human review at
+  `reports/04-orchestrator-core/cli-fixtures-2026-12-09.json` (local).
+  See [04 verification](specs/04-orchestrator-core/verification.md) for
+  outstanding coverage and performance workloads. Write tests before new
+  production code and use owner-approved behavior to define expectations.
 - **03-model-harness carryover** — **T1–T9 all done (2026-12-07)**;
   awaiting the owner’s OD-08 decision. T1–T7 (pinned registry, `serve.sh`, task
   runner, constrained-output path, stub proof, report generator, token
@@ -78,7 +86,8 @@ This file is the first thing any session reads. The full protocol is
   bounds, per-task anchor), `eval/validate_tasks.py` added and CI-wired,
   q001–q008 mapping documented, and the seed grown 23→**57** (en 31 / ur 13 /
   ur-Latn 13; search_parse 39 / action 9 / refusal 9).
-- **Next task**: implement sidecar supervision and stub-engine integration.
+- **Next task**: write the sidecar supervision and stub-engine integration
+  contract tests before implementing those paths.
   OD-09 is resolved as bounded NDJSON over a per-user Unix socket. OD-08
   remains open. OD-10 is resolved as routine confirmation and OS
   authentication for protected writes. Cold-start timing and 04 R11 input

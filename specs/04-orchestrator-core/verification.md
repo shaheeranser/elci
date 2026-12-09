@@ -1,0 +1,49 @@
+# Milestone 04 verification
+
+## Behavior tests
+
+| Contract | Covered now | Test needed before the next implementation |
+|---|---|---|
+| R1/R2 config | Precedence, invalid values, 0600 permissions, and concurrent first-run overrides staying out of stored defaults. | Add contract coverage when new settings are introduced. |
+| R3/R4 routing and R5 aliases | Confirmed aliases, safe search default, and refusal routes. | For R6, use a deterministic adapter response to prove an alias matched on both sides and each match is identified. |
+| R7/R8 actions | Policy enforcement, consent and denial, reported command and output, and rejection of an ordinary approval frame for a protected write. | T11 checks the OS agent under an authorized desktop session. Use a reversible fixture setting and verify one challenge and cancellation behavior. |
+| R9 control | Frame bounds and syntax, stale socket recovery, rejection of a second listener, preservation of non-socket files, and recorded CLI outcomes. | T7 needs a stub-engine conversation that checks the request, results, and typed engine errors. |
+| R10 supervision | Pending. | Before implementation, test attachment to an existing sidecar, unhealthy state, retry backoff using injected time, timeout behavior, and shutdown during backoff. |
+| R11/R12 normalisation | Calendar anchoring, extension defaults, action conventions, and the saved-output R12 replay. | For R11, freeze Urdu and Roman-Urdu input cases and English controls before implementing the rule. Measure on the same frozen set later. |
+| T10 model client | Stubbed HTTP schema request, fallback, and server error behavior. | Model timing and quality require a separately authorized run. |
+
+## Recorded CLI fixtures
+
+The recorder runs the actual Linux binary with an isolated config and Unix
+socket. The five candidate cases cover daemon readiness, destructive and
+external refusals, clarification, and a missing socket. It captures the exact
+command, status, stdout, stderr, elapsed time, binary hash, and source revision.
+JSON output is checked structurally; the missing-socket error is checked with
+an anchored regular expression that accounts for the temporary path.
+
+```sh
+elci_fixture_dir=$(mktemp -d)
+go build -o "$elci_fixture_dir/elci" ./cmd/elci
+python3 eval/record_m04_fixtures.py \
+  --binary "$elci_fixture_dir/elci" \
+  --revision "$(git rev-parse HEAD)" \
+  --out reports/04-orchestrator-core/cli-fixtures-2026-12-09.json
+```
+
+Each capture awaits human review. After review, promote only the approved
+stable fields to a fixture used by automated regression checks. Preserve raw
+captures separately and use structural comparisons or narrowly scoped regular
+expressions for variable fields.
+
+## Performance evidence needed
+
+| Stage | Workload and measurement |
+|---|---|
+| Local control overhead | Establish repeatable p50/p95 for warm Unix-socket request/response using ping and deterministic refusal. Measure daemon round trip and CLI process startup separately. The recorder's single elapsed time per case is an observation with both costs included. |
+| Orchestrator with stubs | Freeze representative short English, Urdu, and Roman-Urdu requests, then measure routing, normalisation, and transport with a stub parser and engine. Include sequential traffic and a small concurrent workload. |
+| Sidecar supervision | Record health transitions and time to recovery under a controlled failure or slow probe. Verify backoff schedules with a fake clock before measuring a real sidecar. |
+| Live parser and engine | Measure cold start, warm latency, time to first token, RSS, and per-language correctness on the frozen workload. Report model, engine, hardware, and configuration alongside the measurements. |
+
+Performance thresholds require a repeatable baseline and owner agreement.
+Keep timing outside the behavioral fixtures so timing noise cannot change
+their expected results.

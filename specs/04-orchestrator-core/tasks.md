@@ -32,3 +32,8 @@ Sidecar supervision and the live protected-action check remain open.
       remains part of 05's bench verification.
 - [ ] T11 (R7, OD-10): verify the optional polkit policy and agent flow on
       an authorized Linux desktop with a protected fixture setting.
+- [ ] T12 (R1/R7/R9): new contract tests cover concurrent first-run config,
+      protected approval bypass, and regular-file preservation at the socket
+      path. The CLI recorder and performance worklist are in
+      [verification.md](verification.md). Human review of five recorded CLI
+      candidates remains pending.

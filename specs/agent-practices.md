@@ -21,6 +21,19 @@ memory, chat history, or untracked files.
   new tasks as new lines citing requirement IDs; commit labelled. The session
   summary lives in the commit messages + the updated checklist, not in chat.
 
+### Tests and recorded fixtures (owner, 2026-12-09)
+
+- Define tests from the behavioral contract. For new implementation, add and
+  run the tests first, then change the production code to meet them. Change
+  expected behavior in a test only for an owner-approved contract change.
+- A recorded fixture starts with an actual tool invocation against a defined
+  input. Preserve the command, relevant environment, exit status, stdout,
+  and stderr. Validate stable fields structurally and use narrow regular
+  expressions for variable text where useful.
+- Human review is required before a recording becomes an approved regression
+  fixture. Preserve the original capture and keep expectations separate from
+  newly observed output. Identify performance workloads and metrics up front.
+
 ## 3. Open decisions (OD-xx)
 
 Every `design.md` ends with a numbered OD list. Rules:
