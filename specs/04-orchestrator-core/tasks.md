@@ -11,8 +11,9 @@ The runtime model client is wired and covered by stubbed HTTP tests. The daemon 
 - [ ] T3 (R5,R6): confirmed config aliases expand before parsing, and the
       interpreter reports matched terms. Correlating Kensaku-side expansions
       remains pending on the adapter probe.
-- [ ] T4 (R7,R8): action executor — whitelist lookup, confirmation gate,
-      audited output.
+- [ ] T4 (R7,R8): core executor verifies allowlisted settings, requires
+      approval, and returns the exact command and result. Stubbed runner tests
+      pass. CLI confirmation and audit display remain open under OD-10.
 - [ ] T5 (R9): unix-socket control plane (serve + attach modes).
 - [ ] T6 (R10): sidecar supervision (health probe, backoff restart, attach
       to system instance).

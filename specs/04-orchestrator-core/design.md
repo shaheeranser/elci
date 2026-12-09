@@ -51,6 +51,14 @@ alias cross-script-matched an Urdu filename in round 1 — a documented
 behavior); Elçi's debug output records which layer expanded what, so the
 double-expansion probe from the ADR review can run against real data.
 
+## Desktop action execution (R7/R8)
+
+The core executor reads the existing eval whitelist and checks the exact key
+and value before asking for approval. It passes approved arguments directly
+to `gsettings` and returns the argument vector, result output, and execution
+status to the CLI. The action confirmation interface allows stubbed checks
+during development. CLI integration and confirmation UX remain OD-10.
+
 ## Control plane (R9) — socket discipline
 
 watcher's `listenUnix` pattern, verified upstream: bind the unix socket
