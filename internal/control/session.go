@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/shaheeranser/elci/internal/core"
+	"github.com/shaheeranser/elci/internal/engine"
 )
 
 type request struct {
@@ -28,10 +29,12 @@ type response struct {
 	Command []string           `json:"command,omitempty"`
 	Action  *core.ActionResult `json:"action,omitempty"`
 	Error   string             `json:"error,omitempty"`
+	Code    string             `json:"code,omitempty"`
 }
 
 type Service struct {
 	Interpreter  core.Interpreter
+	Engine       engine.StateReader
 	Actions      *core.ActionExecutor
 	Authenticate core.ConfirmAction
 }
@@ -51,6 +54,8 @@ func (service Service) Handle(ctx context.Context, conn net.Conn) {
 	switch call.Op {
 	case "ping":
 		reply(response{Type: "result", Result: json.RawMessage(`{"status":"ready"}`)})
+	case "state":
+		reply(service.engineState(ctx))
 	case "interpret":
 		result, err := service.Interpreter.Interpret(ctx, call.Input, time.Now())
 		if err != nil {
@@ -134,6 +139,10 @@ type Result struct {
 // Request attaches to the local daemon. The client can signal readiness for
 // OS authentication while the server independently checks authorization.
 func Request(ctx context.Context, path, input string, prompts ClientPrompts) (Result, error) {
+	return requestDaemon(ctx, path, inputRequest(input), prompts)
+}
+
+func requestDaemon(ctx context.Context, path string, call request, prompts ClientPrompts) (Result, error) {
 	ctx, cancel := context.WithTimeout(ctx, sessionTimeout)
 	defer cancel()
 	var dialer net.Dialer
@@ -144,15 +153,23 @@ func Request(ctx context.Context, path, input string, prompts ClientPrompts) (Re
 	defer conn.Close()
 	stop := context.AfterFunc(ctx, func() { conn.Close() })
 	defer stop()
-	return exchange(conn, input, prompts)
+	return exchangeRequest(conn, call, prompts)
 }
 
+// exchange also serves the existing in-memory conversation tests.
 func exchange(conn net.Conn, input string, prompts ClientPrompts) (Result, error) {
-	wire := newWire(conn)
-	call := request{Op: "interpret", Input: input}
+	return exchangeRequest(conn, inputRequest(input), prompts)
+}
+
+func inputRequest(input string) request {
 	if strings.TrimSpace(input) == "" {
-		call.Op = "ping"
+		return request{Op: "ping"}
 	}
+	return request{Op: "interpret", Input: input}
+}
+
+func exchangeRequest(conn net.Conn, call request, prompts ClientPrompts) (Result, error) {
+	wire := newWire(conn)
 	if err := wire.write(call); err != nil {
 		return Result{}, err
 	}
@@ -190,7 +207,7 @@ func exchange(conn net.Conn, input string, prompts ClientPrompts) (Result, error
 	}
 	result := Result{Kind: reply.Kind, Parsed: reply.Result, Action: reply.Action}
 	if reply.Error != "" {
-		return result, errors.New(reply.Error)
+		return result, replyError(reply)
 	}
 	return result, nil
 }

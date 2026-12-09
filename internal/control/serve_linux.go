@@ -15,7 +15,7 @@ const (
 
 // Serve dispatches one conversation per connection and closes active
 // connections at shutdown so pending approvals cannot outlive the daemon.
-func Serve(ctx context.Context, path string, handler func(context.Context, net.Conn)) error {
+func Serve(ctx context.Context, path string, handler func(context.Context, net.Conn), worker func(context.Context)) error {
 	listener, lock, err := listen(ctx, path)
 	if err != nil {
 		return err
@@ -32,6 +32,13 @@ func Serve(ctx context.Context, path string, handler func(context.Context, net.C
 		cancel()
 		active.Wait()
 	}()
+	if worker != nil {
+		active.Add(1)
+		go func() {
+			defer active.Done()
+			worker(ctx)
+		}()
+	}
 	for {
 		select {
 		case <-ctx.Done():

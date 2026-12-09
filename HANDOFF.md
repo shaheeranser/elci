@@ -21,8 +21,9 @@ This file is the first thing any session reads. The full protocol is
   use bounded NDJSON (T5). The CLI presents routine approvals and the daemon
   checks protected authorization through polkit (T4, T11 for real-session
   verification). Approval conversations are tested with a stub authenticator
-  and runner. Sidecar supervision, live model verification, and the stub
-  engine integration remain open.
+  and runner. Sidecar state, opt-in restart supervision, and stub-engine
+  integration (T6/T7) are verified offline. Live Kensaku and protected
+  authentication remain unverified.
 - **Milestone 04 verification** (2026-12-09): added behavior tests for
   concurrent first-run config, the protected approval boundary, and a
   pre-existing non-socket file. Five actual CLI outputs passed contract
@@ -86,8 +87,10 @@ This file is the first thing any session reads. The full protocol is
   bounds, per-task anchor), `eval/validate_tasks.py` added and CI-wired,
   q001–q008 mapping documented, and the seed grown 23→**57** (en 31 / ur 13 /
   ur-Latn 13; search_parse 39 / action 9 / refusal 9).
-- **Next task**: write the sidecar supervision and stub-engine integration
-  contract tests before implementing those paths.
+- **Remaining 04 work**: R6 needs a Kensaku expansion trace through V3.
+  R11 needs an owner decision on the reuse requirement and a frozen eval
+  run. Live protected authentication (T11) remains unverified and the
+  five CLI captures (T12) are still pending owner review.
   OD-09 is resolved as bounded NDJSON over a per-user Unix socket. OD-08
   remains open. OD-10 is resolved as routine confirmation and OS
   authentication for protected writes. Cold-start timing and 04 R11 input

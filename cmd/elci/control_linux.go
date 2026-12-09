@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"context"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -27,6 +28,8 @@ func serveCommand(args []string, stdout, stderr io.Writer) int {
 	socket := flags.String("socket", control.SocketPath(os.Getenv("XDG_RUNTIME_DIR")), "Unix socket")
 	path := flags.String("config", "", "Elçi config path")
 	whitelist := flags.String("whitelist", "", "action whitelist JSON path")
+	kensakuCLI := flags.String("kensaku-cli", "", "opt in to supervising this local Kensaku CLI binary")
+	kensakuData := flags.String("kensaku-data-dir", "", "isolated data directory for managed Kensaku")
 	if err := flags.Parse(args); err != nil || flags.NArg() != 0 {
 		return 2
 	}
@@ -42,7 +45,7 @@ func serveCommand(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return controlError(stderr, err)
 	}
-	service := control.Service{Interpreter: interpreter, Authenticate: control.PolkitAuthorizer()}
+	service := control.Service{Interpreter: interpreter, Engine: kensakuProbe{settings}, Authenticate: control.PolkitAuthorizer()}
 	if *whitelist != "" {
 		file, err := os.Open(*whitelist)
 		if err != nil {
@@ -56,7 +59,20 @@ func serveCommand(args []string, stdout, stderr io.Writer) int {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	if err := control.Serve(ctx, *socket, service.Handle); err != nil {
+	var worker func(context.Context)
+	if *kensakuCLI != "" {
+		supervisor, err := managedKensaku(settings, *kensakuCLI, *kensakuData, stderr)
+		if err != nil {
+			return controlError(stderr, err)
+		}
+		service.Engine = supervisor
+		worker = func(ctx context.Context) {
+			if err := supervisor.Run(ctx); err != nil {
+				controlError(stderr, err)
+			}
+		}
+	}
+	if err := control.Serve(ctx, *socket, service.Handle, worker); err != nil {
 		return controlError(stderr, err)
 	}
 	return 0
@@ -66,11 +82,22 @@ func attachCommand(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("attach", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	socket := flags.String("socket", control.SocketPath(os.Getenv("XDG_RUNTIME_DIR")), "Unix socket")
-	if err := flags.Parse(args); err != nil {
+	state := flags.Bool("state", false, "check engine state without calling the parser")
+	if err := flags.Parse(args); err != nil || (*state && flags.NArg() != 0) {
 		return 2
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	if *state {
+		status, err := control.EngineStatus(ctx, *socket)
+		if err != nil {
+			return controlError(stderr, err)
+		}
+		if err := json.NewEncoder(stdout).Encode(status); err != nil {
+			return controlError(stderr, err)
+		}
+		return 0
+	}
 	result, err := control.Request(ctx, *socket, strings.Join(flags.Args(), " "), control.ClientPrompts{
 		Confirm: confirmTerminal,
 		ShowProtected: func(command []string) error {

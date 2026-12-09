@@ -6,22 +6,25 @@ Drafted round 1 (implementation gate: after 03's first real model run).
 and deterministic output normalisation are implemented and exercised offline.
 The runtime model client is wired and covered by stubbed HTTP tests.
 The foreground daemon and attach client implement OD-09 and OD-10.
-Sidecar supervision and the live protected-action check remain open.
+Sidecar supervision and stub-engine integration are verified offline.
+The live protected-action check remains open.
 
 - [x] T1 (R1,R2): config load/save with precedence and atomic defaults.
 - [x] T2 (R3,R4): rule-based intent router with search as the safe default.
 - [ ] T3 (R5,R6): confirmed config aliases expand before parsing, and the
       interpreter reports matched terms. Correlating Kensaku-side expansions
-      remains pending on the adapter probe.
+      remains pending on V3; the captured HTTP response carries no expansion trace.
 - [x] T4 (R7,R8): whitelist, routine terminal approval, protected OS
       authentication, and command/result display are wired. Approval flows
       are verified with a stub authenticator and command runner.
 - [x] T5 (R9): bounded NDJSON control plane with foreground serve and attach,
       a private socket, and stale-socket recovery.
-- [ ] T6 (R10): sidecar supervision (health probe, backoff restart, attach
-      to system instance).
-- [ ] T7: control conversations are tested with a stub parser, authenticator,
-      and command runner. Stub-engine integration remains open.
+- [x] T6 (R10): on-demand state, attach-only default, and opt-in loopback
+      Kensaku CLI supervision with isolated data and bounded restart backoff.
+      Verified with fake process and wait functions. Real Kensaku recovery
+      and the native socket remain live verification work.
+- [x] T7: daemon integration covers stub-engine state, typed unavailability,
+      daemon readiness during engine failure, and stub-parser interpretation.
 
 - [x] T8 (R12): deterministic output normalisation with an offline replay of
       saved model outputs. See the design for the paired results.

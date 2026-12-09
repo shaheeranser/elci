@@ -82,12 +82,20 @@ the daemon can interpret search requests and declines desktop writes.
 
 ## Sidecar supervision (R10)
 
-Round-1 scope: engine health probe on demand (`State`), restart with
-exponential backoff bounded by base and max (watcher's webhook shape:
-base 1 s, max 30 s). A request timeout is not retried — timeouts are
-reported; only genuine transient failures consume the attempt budget
-(watcher rule). If a system Kensaku exists, attach, don't spawn. Model
-server: same policy, different priority (D14).
+The Unix control plane exposes an on-demand engine probe through
+`elci attach --state`. It returns the adapter's index freshness, watcher
+health, and model identifier or a typed engine error. Daemon readiness
+remains available during an engine failure.
+
+The default is to attach to the configured HTTP endpoint. Foreground
+supervision is opt-in through `serve --kensaku-cli <binary>
+--kensaku-data-dir <absolute-path>`. On Linux this starts
+`kensaku-cli serve` at an explicit loopback port with an isolated
+`KENSAKU_DATA_DIR` and a soft nice priority. A new process is considered
+only for a refused connection. A responding endpoint, auth failure,
+timeout, or loading response leaves its owner alone. Child exits back off
+from 1 to 30 seconds, and daemon shutdown cancels and reaps its child.
+The native Kensaku socket remains under OD-04/V3.
 
 ## Roman-Urdu normalisation and transliteration (R11) — follow-up, scoped
 

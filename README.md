@@ -40,3 +40,8 @@ For desktop actions, start the daemon with
 whitelist uses terminal confirmation. For deployments that mark a setting
 as `protected`, the host needs the policy in `contrib/polkit/` registered
 with polkit and an active session authentication agent.
+
+Use `elci attach --state` to inspect the configured Kensaku endpoint. The
+daemon only starts a Kensaku child when given both `serve --kensaku-cli`
+and `--kensaku-data-dir`. Use an isolated absolute data path and configure
+a loopback engine endpoint with an explicit port.

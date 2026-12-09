@@ -7,8 +7,8 @@
 | R1/R2 config | Precedence, invalid values, 0600 permissions, and concurrent first-run overrides staying out of stored defaults. | Add contract coverage when new settings are introduced. |
 | R3/R4 routing and R5 aliases | Confirmed aliases, safe search default, and refusal routes. | For R6, use a deterministic adapter response to prove an alias matched on both sides and each match is identified. |
 | R7/R8 actions | Policy enforcement, consent and denial, reported command and output, and rejection of an ordinary approval frame for a protected write. | T11 checks the OS agent under an authorized desktop session. Use a reversible fixture setting and verify one challenge and cancellation behavior. |
-| R9 control | Frame bounds and syntax, stale socket recovery, rejection of a second listener, preservation of non-socket files, and recorded CLI outcomes. | T7 needs a stub-engine conversation that checks the request, results, and typed engine errors. |
-| R10 supervision | Pending. | Before implementation, test attachment to an existing sidecar, unhealthy state, retry backoff using injected time, timeout behavior, and shutdown during backoff. |
+| R9 control | Frame bounds and syntax, stale socket recovery, rejection of a second listener before its worker can start, preservation of non-socket files, and recorded CLI outcomes. T7 covers engine state and interpretation with stub collaborators. | Keep live parser and native sidecar checks separate. |
+| R10 supervision | Test-first coverage for occupied endpoints, typed timeout and unavailable state, child exits, bounded backoff with an injected wait, and cancellation during backoff. | Measure real Kensaku recovery when sidecar runs are authorized. |
 | R11/R12 normalisation | Calendar anchoring, extension defaults, action conventions, and the saved-output R12 replay. | For R11, freeze Urdu and Roman-Urdu input cases and English controls before implementing the rule. Measure on the same frozen set later. |
 | T10 model client | Stubbed HTTP schema request, fallback, and server error behavior. | Model timing and quality require a separately authorized run. |
 
