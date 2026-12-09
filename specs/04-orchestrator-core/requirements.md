@@ -1,6 +1,6 @@
 # Requirements — 04-orchestrator-core
 
-Drafted round 1; implementation starts after 03 proves the parser layer.
+Implementation begins after 03's first real model run. Model selection is OD-08.
 
 ## Config
 
@@ -53,3 +53,11 @@ Drafted round 1; implementation starts after 03 proves the parser layer.
   frozen seed set: ur-Latn correctness improves with no English regression.
   Library choice, target form, and storage (config alias table vs constant)
   are left open pending a licence + quality check.
+
+## Parser output normalisation
+
+- **R12**: WHEN a parser returns a search or desktop action interpretation,
+  THE SYSTEM SHALL apply known extension defaults, user-confirmed scope
+  aliases, OD-06 calendar bounds, and known desktop value conventions before
+  consumption. The same rules SHALL be exercisable on stored predictions
+  against the frozen task set. Action permissions remain governed by R7.

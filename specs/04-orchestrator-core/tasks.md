@@ -14,3 +14,6 @@ atomic persistence are implemented and tested offline.
 - [ ] T6 (R10): sidecar supervision (health probe, backoff restart, attach
       to system instance).
 - [ ] T7: daemon integration tests with stub engine + stub model client.
+
+- [x] T8 (R12): deterministic parser output normalisation and offline replay.
+      See the design for the paired results.

@@ -13,7 +13,8 @@ This file is the first thing any session reads. The full protocol is
 ## Current state (update this block every session)
 
 - **Active milestone**: `04-orchestrator-core` (started 2026-12-09).
-  Config load/save (T1) is implemented and tested offline.
+  Config load/save (T1) and deterministic output normalisation (T8) are
+  implemented and exercised offline.
 - **03-model-harness carryover** — **T1–T9 all done (2026-12-07)**;
   awaiting owner review of OD-07/08. T1–T7 (pinned registry, `serve.sh`, task
   runner, constrained-output path, stub proof, report generator, token

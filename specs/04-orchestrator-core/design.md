@@ -107,6 +107,40 @@ normalise-to-a-romanised-canonical-form, and whether the term map starts as a
 config alias table (R5) or a code constant. Those depend on what the licence
 check and the ur-Latn quality probe show — flag, do not guess.
 
+## Deterministic parser output (R12)
+
+The offline replay applies deterministic rules to stored parser output. Recognised calendar phrases use the original request and
+the injected date. File-type defaults fill omitted extensions for recognisable
+file classes. Confirmed config aliases can resolve returned scope labels.
+Known desktop conventions such as `dark` to `prefer-dark` are canonicalised
+before later whitelist enforcement.
+
+Offline replay on 2026-12-09 used stored outputs, the frozen scorer, and the
+same task rows for each before/after comparison. No scope aliases were supplied.
+
+| Stored run | Tasks | Correct before | Correct after |
+|---|---:|---:|---:|
+| Qwen3.5-0.8B Q4 | 57 | 6 | 6 |
+| Qwen3.5-2B | 26 | 10 | 16 |
+| Qwen3.5-2B, shared control prefix | 20 | 8 | 12 |
+| Qwen3-8B, shared control prefix | 20 | 8 | 15 |
+
+Schema validity was unchanged. The corrected 2B 26-task sample has 11/17
+English, 1/4 Urdu, and 4/5 Roman-Urdu correct. The figures are offline
+post-processing results. OD-08 stays open and R11 input normalisation still
+requires a quality check.
+
+To replay a saved run:
+
+```sh
+go run ./eval --predictions reports/03-model-harness/predictions-qwen35-2b-v2.jsonl > /tmp/elci-normalised.jsonl
+head -n 20 eval/tasks.seed.jsonl > /tmp/elci-control-tasks.jsonl
+python3 eval/score_tasks.py --tasks /tmp/elci-control-tasks.jsonl \
+  --predictions /tmp/elci-normalised.jsonl --whitelist eval/whitelist.json
+```
+
+Use the same task subset to score the original predictions.
+
 ## Out of scope here
 
 D-Bus/GNOME surface (post-vertical-slice), multi-engine adapters
