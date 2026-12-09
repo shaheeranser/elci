@@ -67,7 +67,7 @@ path before touching it (a live listener is a hard error: two daemons
 never share a path silently; a dead one is stale and removable), and
 default under `$XDG_RUNTIME_DIR` with a compiled-in fallback constant
 (style guide: default-bearing constants live next to their supervisor).
-Message framing stays OD-09.
+The foreground listener uses bounded newline-delimited JSON (OD-09).
 
 ## Sidecar supervision (R10)
 
@@ -170,10 +170,11 @@ D-Bus/GNOME surface (post-vertical-slice), multi-engine adapters
 - Backoff ceiling reached → `State` reports unhealthy and the daemon
   keeps serving typed engine-unreachable errors; it does not exit.
 
-## Open decisions
+## Decisions
 
-- **OD-09: control-plane transport.** Unix socket (watcher precedent, D13
-  transport preference) assumed; confirm framing (newline-delimited JSON
-  vs length-prefixed) when written.
+- **OD-09 — RESOLVED (owner, 2026-12-09):** per-user Unix socket with
+  compact JSON objects terminated by a newline. Limits are 64 KiB per object
+  and a bounded conversation lifetime. Each connection handles one request
+  and its optional approval exchange.
 - **OD-10: confirmation UX for actions.** CLI prompt in round 1; the GNOME
   surface will need a dialog contract later.

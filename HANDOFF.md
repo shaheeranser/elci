@@ -76,7 +76,8 @@ This file is the first thing any session reads. The full protocol is
   q001–q008 mapping documented, and the seed grown 23→**57** (en 31 / ur 13 /
   ur-Latn 13; search_parse 39 / action 9 / refusal 9).
 - **Next task**: continue sidecar supervision and daemon integration.
-  OD-08, OD-09 and OD-10 remain open. Cold-start timing and 04 R11 input
+  OD-09 is resolved as bounded NDJSON over a per-user Unix socket. OD-08
+  and OD-10 remain recorded below. Cold-start timing and 04 R11 input
   normalisation quality are still unmeasured.
 - **04 output replay (2026-12-09)**: on the same 20 saved tasks, Qwen3.5-2B
   rose from 8 to 12 correct and Qwen3-8B rose from 8 to 15. On its 26 completed
@@ -146,7 +147,7 @@ This file is the first thing any session reads. The full protocol is
   `specs/02-taskset/design.md` and implemented in `eval/`. OD-04/05 remain open
   with working values only (01 `design.md`): HTTP transport and 3× over-fetch
   are implemented defaults, **not locked**. **OD-07** is resolved. **OD-08**
-  remains OWNER-OPEN, as do OD-09/10 (04) and OD-11 (05). See the note below on what each
+  remains OWNER-OPEN, as do OD-10 (04) and OD-11 (05). See the note below on what each
   waits for.
 
 ## How to resume (any machine, any agent)
@@ -213,8 +214,8 @@ would let the decision be made.
 - **04 R11** (Roman-Urdu normalisation) — **scoped follow-up, not an OD.**
   Code-side transliteration before the parser, reusing a library; measured via
   the 03 harness. The real Urdu lever.
-- **OD-09/10** (04, control-plane framing + action confirmation UX) — decided
-  when the control plane is written.
+- **OD-09** (04) resolved as bounded NDJSON over a per-user Unix socket.
+- **OD-10** (04) tracks action confirmation UX.
 - **OD-11** (05, output formatting) — decided with the GNOME surface's needs.
 
 ## Local-only register — never in this repo

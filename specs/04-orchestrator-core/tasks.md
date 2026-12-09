@@ -4,7 +4,7 @@ Drafted round 1 (implementation gate: after 03's first real model run).
 
 **State note (2026-12-09):** milestone 04 is active. Config, the rule router,
 and deterministic output normalisation are implemented and exercised offline.
-The runtime model client is wired and covered by stubbed HTTP tests. The daemon remains open. OD-09 and OD-10 are open.
+The runtime model client is wired and covered by stubbed HTTP tests. The daemon remains open. OD-09 is resolved. OD-10 awaits its implementation entry.
 
 - [x] T1 (R1,R2): config load/save with precedence and atomic defaults.
 - [x] T2 (R3,R4): rule-based intent router with search as the safe default.
@@ -14,7 +14,8 @@ The runtime model client is wired and covered by stubbed HTTP tests. The daemon 
 - [ ] T4 (R7,R8): core executor verifies allowlisted settings, requires
       approval, and returns the exact command and result. Stubbed runner tests
       pass. CLI confirmation and audit display remain open under OD-10.
-- [ ] T5 (R9): unix-socket control plane (serve + attach modes).
+- [ ] T5 (R9): bounded NDJSON framing and private listener are in place.
+      Foreground serve and attach CLI wiring are pending.
 - [ ] T6 (R10): sidecar supervision (health probe, backoff restart, attach
       to system instance).
 - [ ] T7: daemon integration tests with stub engine + stub model client.
