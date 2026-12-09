@@ -9,7 +9,7 @@
 | R7/R8 actions | Policy enforcement, consent and denial, reported command and output, and rejection of an ordinary approval frame for a protected write. | T11 checks the OS agent under an authorized desktop session. Use a reversible fixture setting and verify one challenge and cancellation behavior. |
 | R9 control | Frame bounds and syntax, stale socket recovery, rejection of a second listener before its worker can start, preservation of non-socket files, and recorded CLI outcomes. T7 covers engine state and interpretation with stub collaborators. | Keep live parser and native sidecar checks separate. |
 | R10 supervision | Test-first coverage for occupied endpoints, typed timeout and unavailable state, child exits, bounded backoff with an injected wait, and cancellation during backoff. | Measure real Kensaku recovery when sidecar runs are authorized. |
-| R11/R12 normalisation | Calendar anchoring, extension defaults, action conventions, and the saved-output R12 replay. | For R11, freeze Urdu and Roman-Urdu input cases and English controls before implementing the rule. Measure on the same frozen set later. |
+| R11/R12 normalisation | Test-first cases cover Urdu character rules, Roman-Urdu glossary and spelling, file identifiers, English and non-search controls, and the prepared-input handoff. R12 covers calendar, extension, and action conventions with saved replay. | Measure R11 quality on the frozen task set when live runs are authorized. |
 | T10 model client | Stubbed HTTP schema request, fallback, and server error behavior. | Model timing and quality require a separately authorized run. |
 
 ## Recorded CLI fixtures

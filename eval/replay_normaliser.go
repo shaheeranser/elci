@@ -23,10 +23,20 @@ type task struct {
 func main() {
 	tasks := flag.String("tasks", "eval/tasks.seed.jsonl", "JSONL task set")
 	predictions := flag.String("predictions", "", "saved predictions JSONL")
+	prepare := flag.Bool("prepare-inputs", false, "emit pre-parser inputs by task ID")
 	aliases := flag.String("scope-aliases", "", "optional JSON object of confirmed scope aliases")
 	reference := flag.String("reference-date", "", "fallback YYYY-MM-DD if the run has no reference date")
 	flag.Parse()
-	if err := replay(*tasks, *predictions, *aliases, *reference, os.Stdout); err != nil {
+	var err error
+	switch {
+	case *prepare && *predictions != "":
+		err = fmt.Errorf("choose either --prepare-inputs or --predictions")
+	case *prepare:
+		err = prepareInputs(*tasks, os.Stdout)
+	default:
+		err = replay(*tasks, *predictions, *aliases, *reference, os.Stdout)
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "replay normaliser:", err)
 		os.Exit(1)
 	}

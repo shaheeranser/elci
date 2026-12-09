@@ -88,8 +88,8 @@ This file is the first thing any session reads. The full protocol is
   q001–q008 mapping documented, and the seed grown 23→**57** (en 31 / ur 13 /
   ur-Latn 13; search_parse 39 / action 9 / refusal 9).
 - **Remaining 04 work**: R6 needs a Kensaku expansion trace through V3.
-  R11 needs an owner decision on the reuse requirement and a frozen eval
-  run. Live protected authentication (T11) remains unverified and the
+  R11's pure-Go approach was owner-approved and implemented test-first.
+  Its paired frozen-set quality run remains pending. Live protected authentication (T11) remains unverified and the
   five CLI captures (T12) are still pending owner review.
   OD-09 is resolved as bounded NDJSON over a per-user Unix socket. OD-08
   remains open. OD-10 is resolved as routine confirmation and OS

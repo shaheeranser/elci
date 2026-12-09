@@ -97,48 +97,29 @@ timeout, or loading response leaves its owner alone. Child exits back off
 from 1 to 30 seconds, and daemon shutdown cancels and reaps its child.
 The native Kensaku socket remains under OD-04/V3.
 
-## Roman-Urdu normalisation and transliteration (R11) — follow-up, scoped
+## Urdu and Roman-Urdu input normalisation (R11)
 
-**Problem this addresses.** Milestone 03 measured that the parser handles
-Roman-Urdu (`ur-Latn`) worst of all three languages (correctness 0.00–0.23
-across models, and it does not improve with model size the way English does).
-The failure is not the model failing to *parse* — it is that `tasveeren`,
-`tasveeren dikhao`, and `تصاویر` are three tokens for one concept and the model
-sees them as unrelated strings. Rather than hope a bigger model absorbs this,
-treat it as a preprocessing step: normalise Roman-Urdu to a canonical form (or
-expand it to its Urdu/English equivalent) *before* the parser, deterministically,
-in code — the same principle as D4 ("dates resolved in code, never invented by
-the model").
+The owner chose a pure-Go implementation on 2026-12-09. Search input folds
+common Urdu character variants and tatweel, canonicalises a small list of
+Roman-Urdu spellings, and gives the parser a short glossary for matched terms
+such as `tasveeren` and `pichle saal`. It preserves unfamiliar terms and
+matches complete tokens, including keeping dotted or underscored identifiers
+intact. Confirmed configuration aliases still expand before parsing. The
+intent router sees the original input and the action and refusal paths
+preserve it.
 
-**This is not a fresh problem.** Transliteration is a solved-shaped problem and
-we should not write it from scratch. Candidate reuse, each needing a licence +
-quality check before adoption (§7 registry, and the repo's dependency rule):
+The eval runner can consume the exact Go-prepared inputs against unchanged
+task labels and dates. Use a temporary file for the prepared inputs:
 
-- **Indic / Urdu transliteration libraries** (e.g. `indic-transliteration` for
-  script conversion; `unidecode`-family for romanisation) — Python, stdlib-ish
-  posture, widely used; verify licence and Roman-Urdu coverage.
-- **Urdu NLP toolkits** (e.g. `urduhack`, `iNLTK`) — normalisation, script
-  utilities; check maintained status and licence.
-- **Hunspell/wordlist-based romanisation** — the OS already ships Urdu
-  dictionaries; a curated term map may beat a general library for a 57-task
-  domain (the alias table in R5 is the natural home for domain terms).
-- **Kensaku-side normalisation** — if the engine already normalises Urdu at
-  index time, matching that normalisation is the cheapest correct answer;
-  check upstream before building anything.
+```sh
+elci_prepared_inputs=$(mktemp)
+go run ./eval --prepare-inputs --tasks eval/tasks.seed.jsonl > "$elci_prepared_inputs"
+```
 
-**Scope boundary for the session that picks this up.** This belongs to 04 (the
-alias/intent-router layer), not 03, because the normalisation has to run on
-live input, not on eval fixtures. But the *measurement* stays in 03's harness:
-add an eval-only normaliser hook (`run_tasks.py --normalise <name>`) so the
-effect on the ur-Latn block is measurable against the same 57-task set without
-committing to a runtime dependency first. Acceptance: ur-Latn correctness
-improves on the frozen seed set at 2B, with English unchanged (no regression
-from over-normalisation).
-
-Deliberately left open: which library, whether to normalise-to-Urdu-script or
-normalise-to-a-romanised-canonical-form, and whether the term map starts as a
-config alias table (R5) or a code constant. Those depend on what the licence
-check and the ur-Latn quality probe show — flag, do not guess.
+For an authorized model run, supply `--prepared-inputs "$elci_prepared_inputs"`
+to `eval/run_tasks.py` and compare paired results against the same run setup
+without that flag. The Roman-Urdu accuracy lift and English regression check
+still need live measurements.
 
 ## Deterministic parser output (R12)
 

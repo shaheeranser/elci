@@ -45,14 +45,12 @@ Implementation begins after 03's first real model run. Model selection is OD-08.
 
 ## Language normalisation
 
-- **R11** (follow-up, scoped in design.md): THE SYSTEM SHALL normalise
-  Roman-Urdu / transliterated input to a canonical form in code before the
-  parser (not rely on the model), reusing an existing transliteration or Urdu
-  NLP implementation rather than writing one, with its licence recorded in
-  `specs/architecture.md` §7. Acceptance is measured in the 03 harness on the
-  frozen seed set: ur-Latn correctness improves with no English regression.
-  Library choice, target form, and storage (config alias table vs constant)
-  are left open pending a licence + quality check.
+- **R11** (owner-approved approach, 2026-12-09): THE SYSTEM SHALL
+  normalise search input before parsing using pure-Go Urdu character rules
+  and a curated map of Roman-Urdu variants and search terms. It SHALL
+  preserve unknown Roman-Urdu words, English control inputs, and non-search
+  routes. Acceptance is measured in the 03 harness on the frozen seed set:
+  Roman-Urdu correctness improves with no English regression.
 
 ## Parser output normalisation
 

@@ -28,8 +28,9 @@ The live protected-action check remains open.
 
 - [x] T8 (R12): deterministic output normalisation with an offline replay of
       saved model outputs. See the design for the paired results.
-- [ ] T9 (R11): choose and validate pre-parser Urdu/Roman-Urdu normalisation
-      against the frozen tasks. Confirmed domain aliases are available from T3.
+- [ ] T9 (R11): owner approved pure-Go input normalisation. Runtime rules
+      and the frozen-eval input path are implemented test-first. The paired
+      live Roman-Urdu lift and English regression check remain pending.
 - [x] T10: wire the OpenAI-compatible runtime parser to the interpreter and
       configured endpoint, verified with stubbed HTTP responses. A live run
       remains part of 05's bench verification.

@@ -107,7 +107,9 @@ func (interpreter Interpreter) Interpret(ctx context.Context, input string, toda
 
 	parserInput, expanded := input, []string(nil)
 	if kind == Search {
-		parserInput, expanded = interpreter.expand(input)
+		canonical, glossary := prepareSearchInput(input)
+		parserInput, expanded = interpreter.expand(canonical)
+		parserInput += glossary
 	}
 	raw, err := interpreter.parser.Parse(ctx, kind, parserInput, today)
 	if err != nil {
@@ -128,7 +130,7 @@ func (interpreter Interpreter) expand(input string) (string, []string) {
 	var expansions []string
 	query := " " + words(input) + " "
 	for _, alias := range interpreter.aliases {
-		term := words(alias.Term)
+		term := words(canonicalSearchInput(alias.Term))
 		if term == "" || !strings.Contains(query, " "+term+" ") {
 			continue
 		}

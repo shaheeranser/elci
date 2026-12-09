@@ -33,6 +33,7 @@ type ActionOutput struct {
 // NormalizeSearch fills only unambiguous conventions recognized in the request.
 // Scope aliases come from confirmed config entries.
 func NormalizeSearch(input string, out SearchOutput, today time.Time, scopes map[string]string) SearchOutput {
+	input = canonicalSearchInput(input)
 	if len(out.Ext) == 0 {
 		out.Ext = defaultExtensions(input)
 	}
