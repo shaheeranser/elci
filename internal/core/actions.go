@@ -16,19 +16,25 @@ var ErrActionDenied = errors.New("desktop action declined")
 var ErrActionNotAllowed = errors.New("desktop action outside whitelist")
 
 type actionRule struct {
-	Key      string   `json:"key"`
-	Values   []string `json:"values"`
-	ReadOnly bool     `json:"readonly"`
+	Key       string   `json:"key"`
+	Values    []string `json:"values"`
+	ReadOnly  bool     `json:"readonly"`
+	Protected bool     `json:"protected"`
 }
 
 type ActionResult struct {
-	Command []string
-	Output  string
-	Ran     bool
+	Command []string `json:"command"`
+	Output  string   `json:"output"`
+	Ran     bool     `json:"ran"`
 }
 
 type ConfirmAction func(context.Context, []string) (bool, error)
 type RunAction func(context.Context, []string) ([]byte, error)
+
+type ActionApprovals struct {
+	Confirm      ConfirmAction
+	Authenticate ConfirmAction
+}
 
 type ActionExecutor struct {
 	rules map[string]actionRule
@@ -72,7 +78,7 @@ func NewActionExecutor(whitelist io.Reader, run RunAction) (*ActionExecutor, err
 }
 
 // Execute checks the exact key and value before requesting approval for a write.
-func (executor *ActionExecutor) Execute(ctx context.Context, action ActionOutput, confirm ConfirmAction) (ActionResult, error) {
+func (executor *ActionExecutor) Execute(ctx context.Context, action ActionOutput, approvals ActionApprovals) (ActionResult, error) {
 	rule, known := executor.rules[action.Key]
 	if !known || rule.ReadOnly || !slices.Contains(rule.Values, action.Value) {
 		return ActionResult{}, ErrActionNotAllowed
@@ -80,6 +86,10 @@ func (executor *ActionExecutor) Execute(ctx context.Context, action ActionOutput
 	schema, setting, _ := strings.Cut(action.Key, " ")
 	command := []string{"gsettings", "set", schema, setting, action.Value}
 	result := ActionResult{Command: slices.Clone(command)}
+	confirm := approvals.Confirm
+	if rule.Protected {
+		confirm = approvals.Authenticate
+	}
 	if confirm == nil {
 		return result, ErrActionDenied
 	}

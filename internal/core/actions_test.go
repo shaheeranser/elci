@@ -48,7 +48,7 @@ func TestActionExecutorChecksWhitelistAndConfirmation(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			before := calls
-			result, err := executor.Execute(context.Background(), ActionOutput{Key: colorScheme, Value: tc.value}, tc.confirm)
+			result, err := executor.Execute(context.Background(), ActionOutput{Key: colorScheme, Value: tc.value}, ActionApprovals{Confirm: tc.confirm})
 			if !errors.Is(err, tc.wantErr) {
 				t.Fatalf("got %v; want %v", err, tc.wantErr)
 			}
@@ -78,8 +78,36 @@ func TestActionExecutorProtectsReadOnlySettings(t *testing.T) {
 		t.Fatal("read-only write reached confirmation")
 		return false, nil
 	}
-	_, err = executor.Execute(context.Background(), ActionOutput{Key: "org.test.settings fixture", Value: "value"}, confirm)
+	_, err = executor.Execute(context.Background(), ActionOutput{Key: "org.test.settings fixture", Value: "value"}, ActionApprovals{Confirm: confirm})
 	if !errors.Is(err, ErrActionNotAllowed) {
 		t.Fatalf("got %v, want %v", err, ErrActionNotAllowed)
+	}
+}
+
+func TestProtectedActionRequiresAuthenticator(t *testing.T) {
+	policy := strings.NewReader(`{"keys":[{"key":"org.test.settings fixture","values":["value"],"protected":true}]}`)
+	runs := 0
+	executor, err := NewActionExecutor(policy, func(context.Context, []string) ([]byte, error) {
+		runs++
+		return nil, nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	approvals := ActionApprovals{Confirm: func(context.Context, []string) (bool, error) {
+		t.Fatal("protected action reached routine confirmation")
+		return true, nil
+	}}
+	action := ActionOutput{Key: "org.test.settings fixture", Value: "value"}
+	if _, err := executor.Execute(context.Background(), action, approvals); !errors.Is(err, ErrActionDenied) {
+		t.Fatalf("no authenticator: %v", err)
+	}
+	calls := 0
+	approvals.Authenticate = func(context.Context, []string) (bool, error) {
+		calls++
+		return true, nil
+	}
+	if result, err := executor.Execute(context.Background(), action, approvals); err != nil || !result.Ran || runs != 1 || calls != 1 {
+		t.Fatalf("got %+v, %v, %d authentication calls, %d runs", result, err, calls, runs)
 	}
 }

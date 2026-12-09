@@ -56,8 +56,10 @@ double-expansion probe from the ADR review can run against real data.
 The core executor reads the existing eval whitelist and checks the exact key
 and value before asking for approval. It passes approved arguments directly
 to `gsettings` and returns the argument vector, result output, and execution
-status to the CLI. The action confirmation interface allows stubbed checks
-during development. CLI integration and confirmation UX remain OD-10.
+status to the CLI. Whitelist entries can set `protected` to require the OS
+authentication path. Current bundled keys use routine confirmation.
+A protected action requires successful authentication and has no routine
+confirmation fallback.
 
 ## Control plane (R9) — socket discipline
 
@@ -176,5 +178,8 @@ D-Bus/GNOME surface (post-vertical-slice), multi-engine adapters
   compact JSON objects terminated by a newline. Limits are 64 KiB per object
   and a bounded conversation lifetime. Each connection handles one request
   and its optional approval exchange.
-- **OD-10: confirmation UX for actions.** CLI prompt in round 1; the GNOME
-  surface will need a dialog contract later.
+- **OD-10 — RESOLVED (owner, 2026-12-09):** the CLI displays the exact
+  proposed command and offers a single yes/no confirmation for routine writes.
+  A protected write requires one OS authorization challenge in place of the
+  yes/no prompt. The daemon executes only the approved command and returns
+  the command and result for audit.
