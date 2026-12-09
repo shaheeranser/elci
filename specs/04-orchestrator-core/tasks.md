@@ -12,8 +12,10 @@ The live protected-action check remains open.
 - [x] T1 (R1,R2): config load/save with precedence and atomic defaults.
 - [x] T2 (R3,R4): rule-based intent router with search as the safe default.
 - [ ] T3 (R5,R6): confirmed config aliases expand before parsing, and the
-      interpreter reports matched terms. Correlating Kensaku-side expansions
-      remains pending on V3; the captured HTTP response carries no expansion trace.
+      interpreter reports matched terms. An isolated 2026-12-09 probe proved
+      Kensaku adds the second term. CLI JSON exposes an alias trace; HTTP
+      returns the expanded hits without that trace. Debug output still needs
+      a trace-bearing adapter path (V3).
 - [x] T4 (R7,R8): whitelist, routine terminal approval, protected OS
       authentication, and command/result display are wired. Approval flows
       are verified with a stub authenticator and command runner.

@@ -88,7 +88,9 @@ This file is the first thing any session reads. The full protocol is
   bounds, per-task anchor), `eval/validate_tasks.py` added and CI-wired,
   q001–q008 mapping documented, and the seed grown 23→**57** (en 31 / ur 13 /
   ur-Latn 13; search_parse 39 / action 9 / refusal 9).
-- **Remaining 04 work**: R6 needs a Kensaku expansion trace through V3.
+- **Remaining 04 work**: the 2026-12-09 R6 probe verified double expansion
+  with synthetic files. Kensaku CLI JSON exposes the alias trace, while HTTP
+  omits it. Elçi's debug integration still needs a trace-bearing adapter path.
   R11's pure-Go approach was owner-approved and implemented test-first.
   Its paired frozen-set quality run remains pending. Live protected
   authentication (T11) remains unverified. T12's CLI fixtures are

@@ -36,6 +36,22 @@ The recorder checks new observations against that baseline. The raw capture
 keeps its original metadata and remains a separate local report. Use a fresh
 output filename for every run.
 
+## R6 alias probe (2026-12-09)
+
+The installed Kensaku built an isolated index of three synthetic text files
+with semantic search, OCR, visual search, and updates disabled. A stub handoff
+selected `bluetern` without Elçi's alias and `mintgrove` with it.
+When the engine also had `mintgrove → caramelquartz`, the result added
+`caramelquartz.txt` and CLI JSON exposed an `interpretation` entry with
+`kind: alias` and `source: mintgrove`. The installed HTTP server returned the
+same additional hit but omitted `interpretation`. This verifies expansion in
+Kensaku and leaves Elçi debug integration open until a trace-bearing adapter
+path is available.
+
+Raw observations are local in
+`reports/04-orchestrator-core/r6-cli-2026-12-09.json` and
+`reports/04-orchestrator-core/r6-http-2026-12-09.json`.
+
 ## Performance evidence needed
 
 | Stage | Workload and measurement |
