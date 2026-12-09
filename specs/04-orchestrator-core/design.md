@@ -109,7 +109,8 @@ check and the ur-Latn quality probe show — flag, do not guess.
 
 ## Deterministic parser output (R12)
 
-The offline replay applies deterministic rules to stored parser output. Recognised calendar phrases use the original request and
+The interpreter routes first, then applies the same normalisation rules used by
+the offline replay. Recognised calendar phrases use the original request and
 the injected date. File-type defaults fill omitted extensions for recognisable
 file classes. Confirmed config aliases can resolve returned scope labels.
 Known desktop conventions such as `dark` to `prefer-dark` are canonicalised

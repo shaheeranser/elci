@@ -2,12 +2,15 @@
 
 Drafted round 1 (implementation gate: after 03's first real model run).
 
-**State note (2026-12-09):** milestone 04 is active. Config loading and
-atomic persistence are implemented and tested offline.
+**State note (2026-12-09):** milestone 04 is active. Config, the rule router,
+and deterministic output normalisation are implemented and exercised offline.
+The live daemon and model client are still pending. OD-09 and OD-10 are open.
 
 - [x] T1 (R1,R2): config load/save with precedence and atomic defaults.
-- [ ] T2 (R3,R4): rule-layer intent router with safe-default fallback.
-- [ ] T3 (R5,R6): alias table (user-confirmed entries) + expansion logging.
+- [x] T2 (R3,R4): rule-based intent router with search as the safe default.
+- [ ] T3 (R5,R6): confirmed config aliases expand before parsing, and the
+      interpreter reports matched terms. Correlating Kensaku-side expansions
+      remains pending on the adapter probe.
 - [ ] T4 (R7,R8): action executor — whitelist lookup, confirmation gate,
       audited output.
 - [ ] T5 (R9): unix-socket control plane (serve + attach modes).
@@ -15,5 +18,9 @@ atomic persistence are implemented and tested offline.
       to system instance).
 - [ ] T7: daemon integration tests with stub engine + stub model client.
 
-- [x] T8 (R12): deterministic parser output normalisation and offline replay.
-      See the design for the paired results.
+- [x] T8 (R12): deterministic output normalisation with an offline replay of
+      saved model outputs. See the design for the paired results.
+- [ ] T9 (R11): choose and validate pre-parser Urdu/Roman-Urdu normalisation
+      against the frozen tasks. Confirmed domain aliases are available from T3.
+- [ ] T10: wire the OpenAI-compatible runtime parser to the interpreter and
+      configured endpoint after the offline boundary is exercised.

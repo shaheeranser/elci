@@ -13,13 +13,16 @@ This file is the first thing any session reads. The full protocol is
 ## Current state (update this block every session)
 
 - **Active milestone**: `04-orchestrator-core` (started 2026-12-09).
-  Config load/save (T1) and deterministic output normalisation (T8) are
-  implemented and exercised offline.
+  Config load/save (T1), deterministic routing (T2), and parser output
+  normalisation (T8) are implemented and exercised offline. Confirmed config
+  aliases expand before parsing (T3 partial); Kensaku-side expansion
+  diagnostics still need the adapter probe. The live model client, action
+  handling, daemon and sidecar work are still open.
 - **03-model-harness carryover** — **T1–T9 all done (2026-12-07)**;
-  awaiting owner review of OD-07/08. T1–T7 (pinned registry, `serve.sh`, task
+  awaiting the owner’s OD-08 decision. T1–T7 (pinned registry, `serve.sh`, task
   runner, constrained-output path, stub proof, report generator, token
-  capture) landed in a prior session; this session **corrected two real
-  bugs** and ran the first real model. The T4 constrained-output schema
+  capture) landed in a prior session; that session corrected two
+  bugs and ran the first real model. The T4 constrained-output schema
   required a `kind` field the scorer rejects (every real output would score
   invalid) — now per-kind, verified 57/57 valid. The runner now streams
   (real TTFT), sends `--model` for generic OpenAI-compat servers, and
@@ -70,16 +73,14 @@ This file is the first thing any session reads. The full protocol is
   bounds, per-task anchor), `eval/validate_tasks.py` added and CI-wired,
   q001–q008 mapping documented, and the seed grown 23→**57** (en 31 / ur 13 /
   ur-Latn 13; search_parse 39 / action 9 / refusal 9).
-- **Next task**: (1) owner decision on **OD-08** (model tier) — the 8B control
-  is now run and the shortlist is measured (see the 03 design correction + the
-  research sweep above); (2) implement the **deterministic output normaliser**
-  in 04 (enum coercion, extension defaults, scope aliasing, OD-06 date bounds) —
-  the research sweep measured that this, not model size, is what fails.
-  OD-07 and OD-12 are resolved. Correctness is on the settled metric; the real
-  lever is output conventions + the 04 R11 normaliser, not another model swap.
-  All 03 tasks are ticked; the only unexercised measure is cold start (not
-  instrumented). Both the dedicated `llama-server` (Q4_K_M) and Ollama (Q8_0)
-  paths were run, plus the qwen3:8b control.
+- **Next task**: wire the OpenAI-compatible live parser to the 04 interpreter
+  and configuration, then work through action handling and daemon integration.
+  OD-08, OD-09 and OD-10 remain open. Cold-start timing and 04 R11 input
+  normalisation quality are still unmeasured.
+- **04 output replay (2026-12-09)**: on the same 20 saved tasks, Qwen3.5-2B
+  rose from 8 to 12 correct and Qwen3-8B rose from 8 to 15. On its 26 completed
+  tasks, Qwen3.5-2B rose from 10 to 16. The full 57-task Qwen3.5-0.8B Q4 run
+  held at 6. No models were launched. See `specs/04-orchestrator-core/design.md`.
 - **Research mission (can run in parallel with any milestone):** a
   self-contained brief in [`specs/research-brief.md`](specs/research-brief.md)
   for a session whose job is to survey what open source could substitute for a
@@ -123,9 +124,8 @@ This file is the first thing any session reads. The full protocol is
   (real Lifecycle + Capabilities probing) and the OD-04 socket-vs-HTTP
   decision. F2 (over-fetch tuning) waits on real-corpus latency on the
   orchestrator path (04).
-- **Workdir**: published at github.com/shaheeranser/elci; `main` is **in sync
-  with `origin/main`** (milestones 01/02 completion pushed 2026-12-07). Hooks
-  are active in a checkout via `git config core.hooksPath scripts/hooks`.
+- **Workdir**: milestone 04 work is local. Before 04 began, local `main` had
+  12 commits beyond its stored `origin/main` reference.
 - **Verified vs unverified**: the Go scaffold, the eval stub pipeline, the
   engine package, and the Kensaku adapter are verified offline (build/vet/
   gofmt/test + scorer selftest + validator selftest; a satisfied-prediction
@@ -144,9 +144,8 @@ This file is the first thing any session reads. The full protocol is
   per-task `reference_date` with `--reference-date` fallback — recorded in
   `specs/02-taskset/design.md` and implemented in `eval/`. OD-04/05 remain open
   with working values only (01 `design.md`): HTTP transport and 3× over-fetch
-  are implemented defaults, **not locked**. **OD-07/08** (03) now have their
-  Gate-2 evidence but remain OWNER-OPEN (2026-12-07 session did not resolve
-  them); then OD-09/10 (04), OD-11 (05). See the note below on what each
+  are implemented defaults, **not locked**. **OD-07** is resolved. **OD-08**
+  remains OWNER-OPEN, as do OD-09/10 (04) and OD-11 (05). See the note below on what each
   waits for.
 
 ## How to resume (any machine, any agent)
@@ -203,8 +202,9 @@ would let the decision be made.
   **off-hours 8B control ran** (`qwen3:8b`, 20-task sample): validity 1.000,
   correctness 0.400 — the same pass/fail vector as qwen3.5-2B, so the remaining
   gap is output conventions the prompt does not state, not model capacity.
-  Shortlist unchanged; the owner's decision now waits on the 04 normaliser
-  lift, not another model.
+  The offline 04 replay measured a lift, and the 2B and 8B models now
+  differ on the shared prefix (12/20 and 15/20). A full-set model decision
+  still needs live evidence.
 - **OD-12** (03, `text`-field metric) — **RESOLVED 2026-12-07 (owner): make
   the harness less strict.** `text_matches` = exact OR subset OR Jaccard≥0.5
   over stop-word-filtered tokens, with a full-input-echo veto. Metric artefact
