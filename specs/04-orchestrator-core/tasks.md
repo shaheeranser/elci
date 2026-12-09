@@ -36,8 +36,10 @@ The live protected-action check remains open.
 - [x] T10: wire the OpenAI-compatible runtime parser to the interpreter and
       configured endpoint, verified with stubbed HTTP responses. A live run
       remains part of 05's bench verification.
-- [ ] T11 (R7, OD-10): verify the optional polkit policy and agent flow on
-      an authorized Linux desktop with a protected fixture setting.
+- [ ] T11 (R7, OD-10): the 2026-12-09 live polkit check found Elçi's policy
+      unregistered. Elçi refused the protected fixture before reaching the
+      settings runner. The positive and cancelled challenge cases still need
+      an installed policy and an active desktop session.
 - [x] T12 (R1/R7/R9): contract tests cover concurrent first-run config,
       protected approval bypass, and regular-file preservation at the socket
       path. The owner approved all five CLI captures on 2026-12-09. Their

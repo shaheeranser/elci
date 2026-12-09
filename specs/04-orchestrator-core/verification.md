@@ -52,6 +52,18 @@ Raw observations are local in
 `reports/04-orchestrator-core/r6-cli-2026-12-09.json` and
 `reports/04-orchestrator-core/r6-http-2026-12-09.json`.
 
+## T11 unregistered-policy check (2026-12-09)
+
+The actual daemon and terminal client used a stub parser and a settings
+runner that would only leave a marker if invoked. The live polkit authority
+reported that the Elçi action ID was unregistered. The client displayed the
+protected command, then exited 1 on the authorization error. The settings
+runner was never invoked. The positive and cancelled challenge cases remain
+open and require the registered policy and an active desktop session.
+
+Raw observations are local in
+`reports/04-orchestrator-core/t11-unregistered-policy-2026-12-09.json`.
+
 ## Performance evidence needed
 
 | Stage | Workload and measurement |
