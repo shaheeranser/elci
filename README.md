@@ -28,3 +28,15 @@ python3 eval/score_tasks.py --selftest            # task scorer fixture
 *elçi* (from *el*, "foreign land" + agentive suffix) — an envoy or delegate
 carrying out business on a ruler's behalf. The ASCII form `elci` is used for
 the binary, module path, and repo; the diacritic form is used in prose.
+
+## Local control plane
+
+On Linux, run `elci serve` in one terminal and `elci attach` in another
+to check the daemon. Pass a request to attach, such as
+`elci attach "find the meeting notes"`, to use the configured local parser.
+
+For desktop actions, start the daemon with
+`elci serve --whitelist eval/whitelist.json` from the checkout. The existing
+whitelist uses terminal confirmation. For deployments that mark a setting
+as `protected`, the host needs the policy in `contrib/polkit/` registered
+with polkit and an active session authentication agent.

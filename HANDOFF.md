@@ -17,9 +17,12 @@ This file is the first thing any session reads. The full protocol is
   normalisation (T8) are implemented and exercised offline. Confirmed config
   aliases expand before parsing (T3 partial); Kensaku-side expansion
   diagnostics still need the adapter probe. The runtime model client (T10) is
-  wired and verified with stubbed HTTP responses. The core action executor
-  (T4 partial) is tested with an injected runner. CLI confirmation and audit
-  display, live model verification, the daemon, and sidecar work remain open.
+  wired and verified with stubbed HTTP responses. Foreground serve and attach
+  use bounded NDJSON (T5). The CLI presents routine approvals and the daemon
+  checks protected authorization through polkit (T4, T11 for real-session
+  verification). Approval conversations are tested with a stub authenticator
+  and runner. Sidecar supervision, live model verification, and the stub
+  engine integration remain open.
 - **03-model-harness carryover** — **T1–T9 all done (2026-12-07)**;
   awaiting the owner’s OD-08 decision. T1–T7 (pinned registry, `serve.sh`, task
   runner, constrained-output path, stub proof, report generator, token
@@ -75,7 +78,7 @@ This file is the first thing any session reads. The full protocol is
   bounds, per-task anchor), `eval/validate_tasks.py` added and CI-wired,
   q001–q008 mapping documented, and the seed grown 23→**57** (en 31 / ur 13 /
   ur-Latn 13; search_parse 39 / action 9 / refusal 9).
-- **Next task**: continue sidecar supervision and daemon integration.
+- **Next task**: implement sidecar supervision and stub-engine integration.
   OD-09 is resolved as bounded NDJSON over a per-user Unix socket. OD-08
   remains open. OD-10 is resolved as routine confirmation and OS
   authentication for protected writes. Cold-start timing and 04 R11 input

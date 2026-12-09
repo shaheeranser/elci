@@ -7,6 +7,7 @@ package main
 import (
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"sort"
 	"strings"
@@ -23,8 +24,12 @@ type verbFunc func(args []string, stdout, stderr io.Writer) int
 // verbs is the single registration point for subcommands, in watcher's
 // dispatch style: a new verb (search, serve) is added here and nowhere else,
 // and the grammar is fixed once.
-var verbs = map[string]verbFunc{
-	"ask": askCommand,
+var verbs = cliVerbs()
+
+func cliVerbs() map[string]verbFunc {
+	commands := map[string]verbFunc{"ask": askCommand}
+	maps.Copy(commands, controlVerbs())
+	return commands
 }
 
 func main() {

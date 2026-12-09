@@ -59,7 +59,11 @@ to `gsettings` and returns the argument vector, result output, and execution
 status to the CLI. Whitelist entries can set `protected` to require the OS
 authentication path. Current bundled keys use routine confirmation.
 A protected action requires successful authentication and has no routine
-confirmation fallback.
+confirmation fallback. The daemon calls `pkcheck` for the supplied Elçi
+policy (`contrib/polkit/org.shaheeranser.elci.policy`), configured for
+per-use authentication as the active session user. The client shows the
+command and returns readiness. Credentials stay with the OS agent. Protected
+actions require the policy and an active authentication agent on the host.
 
 ## Control plane (R9) — socket discipline
 
@@ -70,6 +74,11 @@ never share a path silently; a dead one is stale and removable), and
 default under `$XDG_RUNTIME_DIR` with a compiled-in fallback constant
 (style guide: default-bearing constants live next to their supervisor).
 The foreground listener uses bounded newline-delimited JSON (OD-09).
+`elci attach` pings the daemon; `elci attach "…"` sends an interpretation
+request and handles any approval exchange on the same connection. The
+`serve --whitelist` flag supplies the existing policy JSON. Without it,
+the daemon can interpret search requests and declines desktop writes.
+`elci ask` remains the milestone 05 vertical slice.
 
 ## Sidecar supervision (R10)
 

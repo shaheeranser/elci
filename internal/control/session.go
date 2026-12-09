@@ -1,0 +1,196 @@
+package control
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"net"
+	"strings"
+	"time"
+
+	"github.com/shaheeranser/elci/internal/core"
+)
+
+type request struct {
+	Op    string `json:"op"`
+	Input string `json:"input,omitempty"`
+}
+
+type answer struct {
+	Decision string `json:"decision"`
+}
+
+type response struct {
+	Type    string             `json:"type"`
+	Result  json.RawMessage    `json:"result,omitempty"`
+	Kind    core.Kind          `json:"kind,omitempty"`
+	Command []string           `json:"command,omitempty"`
+	Action  *core.ActionResult `json:"action,omitempty"`
+	Error   string             `json:"error,omitempty"`
+}
+
+type Service struct {
+	Interpreter  core.Interpreter
+	Actions      *core.ActionExecutor
+	Authenticate core.ConfirmAction
+}
+
+func (service Service) Handle(ctx context.Context, conn net.Conn) {
+	wire := newWire(conn)
+	reply := func(frame response) {
+		if err := wire.write(frame); errors.Is(err, errMessageTooLarge) && ctx.Err() == nil {
+			wire.write(response{Type: "result", Error: "could not send control response"})
+		}
+	}
+	var call request
+	if err := wire.read(&call); err != nil {
+		reply(response{Type: "result", Error: err.Error()})
+		return
+	}
+	switch call.Op {
+	case "ping":
+		reply(response{Type: "result", Result: json.RawMessage(`{"status":"ready"}`)})
+	case "interpret":
+		result, err := service.Interpreter.Interpret(ctx, call.Input, time.Now())
+		if err != nil {
+			reply(response{Type: "result", Error: err.Error()})
+			return
+		}
+		if result.Kind == core.Action {
+			reply(service.runAction(ctx, wire, result.Parsed))
+			return
+		}
+		reply(response{Type: "result", Kind: result.Kind, Result: result.Parsed})
+	default:
+		reply(response{Type: "result", Error: "unknown control operation"})
+	}
+}
+
+func (service Service) runAction(ctx context.Context, wire wire, parsed json.RawMessage) response {
+	frame := response{Type: "result", Kind: core.Action}
+	if service.Actions == nil {
+		frame.Error = "desktop actions require a configured whitelist"
+		return frame
+	}
+	var action core.ActionOutput
+	if err := json.Unmarshal(parsed, &action); err != nil {
+		frame.Error = "invalid desktop action"
+		return frame
+	}
+	approvals := core.ActionApprovals{
+		Confirm: func(_ context.Context, command []string) (bool, error) {
+			return ask(wire, "confirm", command, "approve")
+		},
+	}
+	if service.Authenticate != nil {
+		approvals.Authenticate = func(ctx context.Context, command []string) (bool, error) {
+			ready, err := ask(wire, "authenticate", command, "ready")
+			if err != nil || !ready {
+				return false, err
+			}
+			return service.Authenticate(ctx, command)
+		}
+	}
+	result, err := service.Actions.Execute(ctx, action, approvals)
+	if len(result.Command) > 0 {
+		frame.Action = &result
+	}
+	if err != nil {
+		frame.Error = err.Error()
+	}
+	return frame
+}
+
+func ask(wire wire, kind string, command []string, affirmative string) (bool, error) {
+	if err := wire.write(response{Type: kind, Command: command}); err != nil {
+		return false, err
+	}
+	var confirmation answer
+	if err := wire.read(&confirmation); err != nil {
+		return false, err
+	}
+	switch confirmation.Decision {
+	case affirmative:
+		return true, nil
+	case "decline":
+		return false, nil
+	default:
+		return false, errors.New("invalid action confirmation")
+	}
+}
+
+type ClientPrompts struct {
+	Confirm       func([]string) (bool, error)
+	ShowProtected func([]string) error
+}
+
+type Result struct {
+	Kind   core.Kind
+	Parsed json.RawMessage
+	Action *core.ActionResult
+}
+
+// Request attaches to the local daemon. The client can signal readiness for
+// OS authentication while the server independently checks authorization.
+func Request(ctx context.Context, path, input string, prompts ClientPrompts) (Result, error) {
+	ctx, cancel := context.WithTimeout(ctx, sessionTimeout)
+	defer cancel()
+	var dialer net.Dialer
+	conn, err := dialer.DialContext(ctx, "unix", path)
+	if err != nil {
+		return Result{}, fmt.Errorf("attach to Elçi: %w", err)
+	}
+	defer conn.Close()
+	stop := context.AfterFunc(ctx, func() { conn.Close() })
+	defer stop()
+	return exchange(conn, input, prompts)
+}
+
+func exchange(conn net.Conn, input string, prompts ClientPrompts) (Result, error) {
+	wire := newWire(conn)
+	call := request{Op: "interpret", Input: input}
+	if strings.TrimSpace(input) == "" {
+		call.Op = "ping"
+	}
+	if err := wire.write(call); err != nil {
+		return Result{}, err
+	}
+	var reply response
+	if err := wire.read(&reply); err != nil {
+		return Result{}, err
+	}
+	if reply.Type == "confirm" || reply.Type == "authenticate" {
+		decision := "decline"
+		switch {
+		case reply.Type == "confirm" && prompts.Confirm != nil:
+			approved, err := prompts.Confirm(reply.Command)
+			if err != nil {
+				return Result{}, err
+			}
+			if approved {
+				decision = "approve"
+			}
+		case reply.Type == "authenticate" && prompts.ShowProtected != nil:
+			if err := prompts.ShowProtected(reply.Command); err != nil {
+				return Result{}, err
+			}
+			decision = "ready"
+		}
+		if err := wire.write(answer{Decision: decision}); err != nil {
+			return Result{}, err
+		}
+		reply = response{}
+		if err := wire.read(&reply); err != nil {
+			return Result{}, err
+		}
+	}
+	if reply.Type != "result" {
+		return Result{}, errors.New("unexpected daemon response")
+	}
+	result := Result{Kind: reply.Kind, Parsed: reply.Result, Action: reply.Action}
+	if reply.Error != "" {
+		return result, errors.New(reply.Error)
+	}
+	return result, nil
+}

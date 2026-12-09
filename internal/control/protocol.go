@@ -12,6 +12,8 @@ import (
 
 const MaxMessageBytes = 64 * 1024
 
+var errMessageTooLarge = errors.New("control message exceeds 64 KiB")
+
 type wire struct {
 	reader *bufio.Reader
 	writer io.Writer
@@ -21,10 +23,11 @@ func newWire(conn io.ReadWriter) wire {
 	return wire{reader: bufio.NewReaderSize(conn, MaxMessageBytes+1), writer: conn}
 }
 
+// The caller supplies a pointer to the concrete message type expected at this step.
 func (wire wire) read(value interface{}) error {
 	line, err := wire.reader.ReadSlice('\n')
 	if errors.Is(err, bufio.ErrBufferFull) || len(line) > MaxMessageBytes+1 {
-		return errors.New("control message exceeds 64 KiB")
+		return errMessageTooLarge
 	}
 	if err != nil {
 		if errors.Is(err, io.EOF) && len(line) != 0 {
@@ -47,14 +50,18 @@ func (wire wire) read(value interface{}) error {
 	return nil
 }
 
+// Requests, replies, and approval messages share one writer and size bound.
 func (wire wire) write(value interface{}) error {
 	data, err := json.Marshal(value)
 	if err != nil {
 		return err
 	}
 	if len(data) > MaxMessageBytes {
-		return errors.New("control message exceeds 64 KiB")
+		return errMessageTooLarge
 	}
-	_, err = wire.writer.Write(append(data, '\n'))
+	n, err := wire.writer.Write(append(data, '\n'))
+	if err == nil && n != len(data)+1 {
+		return io.ErrShortWrite
+	}
 	return err
 }
