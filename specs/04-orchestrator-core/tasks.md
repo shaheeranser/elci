@@ -4,7 +4,7 @@ Drafted round 1 (implementation gate: after 03's first real model run).
 
 **State note (2026-12-09):** milestone 04 is active. Config, the rule router,
 and deterministic output normalisation are implemented and exercised offline.
-The live daemon and model client are still pending. OD-09 and OD-10 are open.
+The runtime model client is wired and covered by stubbed HTTP tests. The daemon remains open. OD-09 and OD-10 are open.
 
 - [x] T1 (R1,R2): config load/save with precedence and atomic defaults.
 - [x] T2 (R3,R4): rule-based intent router with search as the safe default.
@@ -22,5 +22,6 @@ The live daemon and model client are still pending. OD-09 and OD-10 are open.
       saved model outputs. See the design for the paired results.
 - [ ] T9 (R11): choose and validate pre-parser Urdu/Roman-Urdu normalisation
       against the frozen tasks. Confirmed domain aliases are available from T3.
-- [ ] T10: wire the OpenAI-compatible runtime parser to the interpreter and
-      configured endpoint after the offline boundary is exercised.
+- [x] T10: wire the OpenAI-compatible runtime parser to the interpreter and
+      configured endpoint, verified with stubbed HTTP responses. A live run
+      remains part of 05's bench verification.

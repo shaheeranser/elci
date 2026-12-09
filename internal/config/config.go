@@ -17,6 +17,7 @@ type Config struct {
 	EngineURL       string  `json:"engine_url"`
 	EngineTokenFile string  `json:"engine_token_file"`
 	ModelURL        string  `json:"model_url"`
+	ModelID         string  `json:"model_id,omitempty"`
 	ModelKeepAlive  string  `json:"model_keep_alive"`
 	Aliases         []Alias `json:"aliases,omitempty"`
 }
@@ -34,6 +35,7 @@ type Overrides struct {
 	EngineURL       *string
 	EngineTokenFile *string
 	ModelURL        *string
+	ModelID         *string
 	ModelKeepAlive  *string
 }
 
@@ -110,6 +112,7 @@ func overlay(config *Config, lookupEnv func(string) (string, bool), flags Overri
 		{"ELCI_ENGINE_URL", &config.EngineURL, flags.EngineURL},
 		{"ELCI_ENGINE_TOKEN_FILE", &config.EngineTokenFile, flags.EngineTokenFile},
 		{"ELCI_MODEL_URL", &config.ModelURL, flags.ModelURL},
+		{"ELCI_MODEL_ID", &config.ModelID, flags.ModelID},
 		{"ELCI_MODEL_KEEP_ALIVE", &config.ModelKeepAlive, flags.ModelKeepAlive},
 	} {
 		if value, found := lookupEnv(setting.env); found {

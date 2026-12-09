@@ -37,6 +37,12 @@ refusal-destructive) and everything else goes to the LLM parser with
 against the schema before any use — model output is untrusted input at
 the boundary (style guide).
 
+The Go interpreter uses the configured model server base URL and optional
+`model_id` (`ELCI_MODEL_ID`), with the HTTP endpoint selected by OD-07.
+It requests per-kind JSON schema output, with one `json_object` fallback
+after HTTP 400 under the same deadline. This client uses ordinary JSON
+responses. Timing and streaming measurements stay in the 03 harness.
+
 ## Alias table (R5/R6)
 
 Stored in config (user-confirmed), applied before the parser sees the
