@@ -26,8 +26,9 @@ This file is the first thing any session reads. The full protocol is
   authentication remain unverified.
 - **Milestone 04 verification** (2026-12-09): added behavior tests for
   concurrent first-run config, the protected approval boundary, and a
-  pre-existing non-socket file. Five actual CLI outputs passed contract
-  checks and await human review at
+  pre-existing non-socket file. The owner approved all five recorded CLI
+  outcomes on 2026-12-09. The regression baseline is
+  `eval/testdata/m04-cli-approved.json` and the original capture is in
   `reports/04-orchestrator-core/cli-fixtures-2026-12-09.json` (local).
   See [04 verification](specs/04-orchestrator-core/verification.md) for
   outstanding coverage and performance workloads. Write tests before new
@@ -89,8 +90,9 @@ This file is the first thing any session reads. The full protocol is
   ur-Latn 13; search_parse 39 / action 9 / refusal 9).
 - **Remaining 04 work**: R6 needs a Kensaku expansion trace through V3.
   R11's pure-Go approach was owner-approved and implemented test-first.
-  Its paired frozen-set quality run remains pending. Live protected authentication (T11) remains unverified and the
-  five CLI captures (T12) are still pending owner review.
+  Its paired frozen-set quality run remains pending. Live protected
+  authentication (T11) remains unverified. T12's CLI fixtures are
+  owner-approved and checked against the committed baseline.
   OD-09 is resolved as bounded NDJSON over a per-user Unix socket. OD-08
   remains open. OD-10 is resolved as routine confirmation and OS
   authentication for protected writes. Cold-start timing and 04 R11 input

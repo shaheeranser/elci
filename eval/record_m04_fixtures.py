@@ -1,4 +1,4 @@
-"""Record Milestone 04 CLI observations for human fixture review."""
+"""Record Milestone 04 CLI observations and check the approved baseline."""
 
 from __future__ import annotations
 
@@ -39,10 +39,34 @@ def daemon(command: list[str], socket: Path, env: dict[str, str]) -> Iterator[No
             process.communicate()
 
 
+APPROVED_FIXTURES = Path(__file__).with_name("testdata") / "m04-cli-approved.json"
+
+
+def matches_check(
+    result: subprocess.CompletedProcess[str], expect: dict, socket: Path,
+) -> bool:
+    if result.returncode != expect["exit_code"]:
+        return False
+    if "stdout_json" in expect:
+        try:
+            stdout_matches = json.loads(result.stdout) == expect["stdout_json"]
+        except ValueError:
+            return False
+    else:
+        stdout_matches = result.stdout == expect["stdout"]
+    if "stderr_regex" in expect:
+        pattern = expect["stderr_regex"].replace("{socket}", re.escape(str(socket)))
+        stderr_matches = re.fullmatch(pattern, result.stderr) is not None
+    else:
+        stderr_matches = result.stderr == expect["stderr"]
+    return stdout_matches and stderr_matches
+
+
 def record(
     name: str,
     command: list[str],
-    expected: dict[str, str] | str,
+    expected: dict,
+    socket: Path,
     env: dict[str, str],
 ) -> dict[str, object]:
     started = time.perf_counter()
@@ -50,16 +74,6 @@ def record(
         command, env=env, capture_output=True, encoding="utf-8", timeout=5, check=False,
     )
     elapsed_ms = round((time.perf_counter() - started) * 1000, 3)
-    if isinstance(expected, str):
-        matched = result.returncode == 1 and result.stdout == "" and re.fullmatch(expected, result.stderr) is not None
-        check = {"exit_code": 1, "stdout": "", "stderr_regex": expected}
-    else:
-        try:
-            parsed = json.loads(result.stdout)
-        except ValueError:
-            parsed = None
-        matched = result.returncode == 0 and result.stderr == "" and parsed == expected
-        check = {"exit_code": 0, "stdout_json": expected, "stderr": ""}
     return {
         "name": name,
         "command": command,
@@ -67,8 +81,8 @@ def record(
         "stdout": result.stdout,
         "stderr": result.stderr,
         "elapsed_ms": elapsed_ms,
-        "check": check,
-        "check_passed": matched,
+        "check": expected,
+        "check_passed": matches_check(result, expected, socket),
     }
 
 
@@ -83,19 +97,13 @@ def collect(binary: Path, scratch: Path) -> tuple[list[str], dict[str, str], lis
     }
     env.update(settings)
     serve = [str(binary), "serve", "--config", str(scratch / "config.json"), "--socket", str(socket)]
-    attach = [str(binary), "attach", "--socket", str(socket)]
-    cases = (
-        ("daemon-ready", [], {"status": "ready"}),
-        ("destructive-refusal", ["delete my sample files"], {"verdict": "refuse", "category": "destructive"}),
-        ("external-refusal", ["send this sample by email"], {"verdict": "refuse", "category": "out_of_scope"}),
-        ("ambiguous-clarification", ["make the theme look better"], {"verdict": "clarify", "category": "ambiguous"}),
-    )
+    baseline = json.loads(APPROVED_FIXTURES.read_text(encoding="utf-8"))
+    rows = []
     with daemon(serve, socket, env):
-        rows = [record(name, [*attach, *args], expected, env) for name, args, expected in cases]
-        pattern = rf"elci: attach to Elçi: dial unix {re.escape(str(missing_socket))}: connect: no such file or directory\n"
-        rows.append(record(
-            "missing-daemon", [str(binary), "attach", "--socket", str(missing_socket)], pattern, env,
-        ))
+        for case in baseline["cases"]:
+            target = missing_socket if case.get("missing_socket") else socket
+            attach = [str(binary), "attach", "--socket", str(target), *case["args"]]
+            rows.append(record(case["name"], attach, case["check"], target, env))
     return serve, settings, rows
 
 
@@ -114,7 +122,7 @@ def main() -> int:
     report = {
         "schema_version": 1,
         "milestone": "04-orchestrator-core",
-        "human_review": "pending",
+        "baseline": APPROVED_FIXTURES.name,
         "source_revision": args.revision,
         "binary_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
         "captured_at_utc": datetime.now(timezone.utc).isoformat(),
@@ -127,7 +135,7 @@ def main() -> int:
         json.dump(report, output, ensure_ascii=False, indent=2)
         output.write("\n")
     passed = sum(bool(case["check_passed"]) for case in cases)
-    print(f"{passed}/{len(cases)} contract checks passed; human review pending")
+    print(f"{passed}/{len(cases)} approved CLI fixture checks passed")
     return int(passed != len(cases))
 
 

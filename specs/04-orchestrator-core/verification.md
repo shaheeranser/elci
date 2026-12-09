@@ -15,7 +15,7 @@
 ## Recorded CLI fixtures
 
 The recorder runs the actual Linux binary with an isolated config and Unix
-socket. The five candidate cases cover daemon readiness, destructive and
+socket. The five owner-approved cases cover daemon readiness, destructive and
 external refusals, clarification, and a missing socket. It captures the exact
 command, status, stdout, stderr, elapsed time, binary hash, and source revision.
 JSON output is checked structurally; the missing-socket error is checked with
@@ -27,13 +27,14 @@ go build -o "$elci_fixture_dir/elci" ./cmd/elci
 python3 eval/record_m04_fixtures.py \
   --binary "$elci_fixture_dir/elci" \
   --revision "$(git rev-parse HEAD)" \
-  --out reports/04-orchestrator-core/cli-fixtures-2026-12-09.json
+  --out reports/04-orchestrator-core/cli-fixtures-check.json
 ```
 
-Each capture awaits human review. After review, promote only the approved
-stable fields to a fixture used by automated regression checks. Preserve raw
-captures separately and use structural comparisons or narrowly scoped regular
-expressions for variable fields.
+The owner approved the original five inputs and outputs on 2026-12-09.
+Their stable expectations live in `eval/testdata/m04-cli-approved.json`.
+The recorder checks new observations against that baseline. The raw capture
+keeps its original metadata and remains a separate local report. Use a fresh
+output filename for every run.
 
 ## Performance evidence needed
 

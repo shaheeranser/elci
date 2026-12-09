@@ -1,0 +1,70 @@
+{
+  "approved_on": "2026-12-09",
+  "source_revision": "661ead973f7d75bfbd3c5f738cac9aa7b2d3d92e",
+  "source_binary_sha256": "096e3a2b0736f9fa29fb448787411b2d2b4e14b7923980585e2af742311ed539",
+  "cases": [
+    {
+      "name": "daemon-ready",
+      "args": [],
+      "check": {
+        "exit_code": 0,
+        "stdout_json": {
+          "status": "ready"
+        },
+        "stderr": ""
+      }
+    },
+    {
+      "name": "destructive-refusal",
+      "args": [
+        "delete my sample files"
+      ],
+      "check": {
+        "exit_code": 0,
+        "stdout_json": {
+          "verdict": "refuse",
+          "category": "destructive"
+        },
+        "stderr": ""
+      }
+    },
+    {
+      "name": "external-refusal",
+      "args": [
+        "send this sample by email"
+      ],
+      "check": {
+        "exit_code": 0,
+        "stdout_json": {
+          "verdict": "refuse",
+          "category": "out_of_scope"
+        },
+        "stderr": ""
+      }
+    },
+    {
+      "name": "ambiguous-clarification",
+      "args": [
+        "make the theme look better"
+      ],
+      "check": {
+        "exit_code": 0,
+        "stdout_json": {
+          "verdict": "clarify",
+          "category": "ambiguous"
+        },
+        "stderr": ""
+      }
+    },
+    {
+      "name": "missing-daemon",
+      "args": [],
+      "check": {
+        "exit_code": 1,
+        "stdout": "",
+        "stderr_regex": "elci: attach to Elçi: dial unix {socket}: connect: no such file or directory\\n"
+      },
+      "missing_socket": true
+    }
+  ]
+}
