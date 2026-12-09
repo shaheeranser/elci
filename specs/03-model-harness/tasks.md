@@ -68,10 +68,9 @@ marked "unverified" below has never executed against a real model/server.
       real-model run is still scorable.)*
 - [x] T11 (OD-07): endpoint style resolved OpenAI-compat; runner fallback
       moved to `json_object`. *(2026-12-07)*
-- [ ] T12 (OD-08 evidence): model shortlist measured at 0.8B/1B/1.5B/1.7B/2B;
-      large-model (8B) control scheduled off-hours via
-      `eval/control_large_model.sh` to separate model-capability floor from
-      pipeline/prompt defect. Blocked on OD-12 for a final read.
+- [x] T12 (OD-08 evidence): shortlist measured and the 20-task 8B
+      control completed 2026-12-08. Both 2B and 8B scored 8/20 on the
+      shared prefix before normalisation. OD-08 remains owner-open.
 - [x] T13 (OD-12): "make the harness less strict" — implemented
       `score_tasks.py::text_matches`: exact OR subset OR Jaccard≥0.5 over
       stop-word-filtered content tokens, with a full-input-echo veto;
