@@ -2,12 +2,10 @@
 
 Drafted round 1 (implementation gate: after 03's first real model run).
 
-**State note (2026-12-06, kickoff session):** nothing here is implemented
-yet. Design expanded with watcher/hijri-cli precedent detail (config
-loader shape, socket discipline, supervision backoff) in the same session;
-OD-09 and OD-10 remain open.
+**State note (2026-12-09):** milestone 04 is active. Config loading and
+atomic persistence are implemented and tested offline.
 
-- [ ] T1 (R1,R2): config load/save with precedence + atomic defaults.
+- [x] T1 (R1,R2): config load/save with precedence and atomic defaults.
 - [ ] T2 (R3,R4): rule-layer intent router with safe-default fallback.
 - [ ] T3 (R5,R6): alias table (user-confirmed entries) + expansion logging.
 - [ ] T4 (R7,R8): action executor — whitelist lookup, confirmation gate,

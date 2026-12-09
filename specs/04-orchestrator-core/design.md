@@ -21,7 +21,9 @@ Loader shape follows watcher's `internal/config`, verified upstream:
    culprit, so the operator learns which rung to fix.
 
 `getenv` is injected so tests supply a fake environment; first run
-writes defaults atomically (temp file + rename). Config path
+publishes defaults atomically with a same-directory temporary file and a hard
+link so concurrent first runs preserve the first published file. Subsequent
+explicit saves replace the file with a same-directory rename. Config path
 precedence: `--config` > `ELCI_CONFIG` > `$XDG_CONFIG_HOME/elci/config.json`.
 The alias table is config, not code; entries carry a `confirmed` flag and
 are proposals until the user confirms them (R5).
