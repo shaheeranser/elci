@@ -7,7 +7,8 @@ and deterministic output normalisation are implemented and exercised offline.
 The runtime model client is wired and covered by stubbed HTTP tests.
 The foreground daemon and attach client implement OD-09 and OD-10.
 Sidecar supervision and stub-engine integration are verified offline.
-The live protected-action check remains open.
+The live protected-action check with a registered policy is verified
+(2026-12-12).
 
 - [x] T1 (R1,R2): config load/save with precedence and atomic defaults.
 - [x] T2 (R3,R4): rule-based intent router with search as the safe default.
@@ -36,10 +37,11 @@ The live protected-action check remains open.
 - [x] T10: wire the OpenAI-compatible runtime parser to the interpreter and
       configured endpoint, verified with stubbed HTTP responses. A live run
       remains part of 05's bench verification.
-- [ ] T11 (R7, OD-10): the 2026-12-09 live polkit check found Elçi's policy
-      unregistered. Elçi refused the protected fixture before reaching the
-      settings runner. The positive and cancelled challenge cases still need
-      an installed policy and an active desktop session.
+- [x] T11 (R7, OD-10): live polkit checks are complete. The 2026-12-09 run
+      proved the unregistered-policy refusal. The 2026-12-12 run installed the
+      policy and verified the positive challenge (authenticated, stub runner
+      invoked, command and output audited) and the cancelled challenge
+      (declined, runner never invoked) on an active GNOME Wayland session.
 - [x] T12 (R1/R7/R9): contract tests cover concurrent first-run config,
       protected approval bypass, and regular-file preservation at the socket
       path. The owner approved all five CLI captures on 2026-12-09. Their

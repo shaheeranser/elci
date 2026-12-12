@@ -6,7 +6,7 @@
 |---|---|---|
 | R1/R2 config | Precedence, invalid values, 0600 permissions, and concurrent first-run overrides staying out of stored defaults. | Add contract coverage when new settings are introduced. |
 | R3/R4 routing and R5 aliases | Confirmed aliases, safe search default, and refusal routes. | For R6, use a deterministic adapter response to prove an alias matched on both sides and each match is identified. |
-| R7/R8 actions | Policy enforcement, consent and denial, reported command and output, and rejection of an ordinary approval frame for a protected write. | T11 checks the OS agent under an authorized desktop session. Use a reversible fixture setting and verify one challenge and cancellation behavior. |
+| R7/R8 actions | Policy enforcement, consent and denial, reported command and output, and rejection of an ordinary approval frame for a protected write. Live polkit matrix complete (T11): unregistered refusal, positive challenge executing and auditing the stub runner, runner-error audit, and cancelled challenge declining without invoking the runner. | Add contract coverage when new settings or action kinds are introduced. |
 | R9 control | Frame bounds and syntax, stale socket recovery, rejection of a second listener before its worker can start, preservation of non-socket files, and recorded CLI outcomes. T7 covers engine state and interpretation with stub collaborators. | Keep live parser and native sidecar checks separate. |
 | R10 supervision | Test-first coverage for occupied endpoints, typed timeout and unavailable state, child exits, bounded backoff with an injected wait, and cancellation during backoff. | Measure real Kensaku recovery when sidecar runs are authorized. |
 | R11/R12 normalisation | Test-first cases cover Urdu character rules, Roman-Urdu glossary and spelling, file identifiers, English and non-search controls, and the prepared-input handoff. R12 covers calendar, extension, and action conventions with saved replay. | Measure R11 quality on the frozen task set when live runs are authorized. |
@@ -52,17 +52,50 @@ Raw observations are local in
 `reports/04-orchestrator-core/r6-cli-2026-12-09.json` and
 `reports/04-orchestrator-core/r6-http-2026-12-09.json`.
 
-## T11 unregistered-policy check (2026-12-09)
+## T11 polkit checks (2026-12-09 and 2026-12-12)
+
+### Unregistered refusal (2026-12-09)
 
 The actual daemon and terminal client used a stub parser and a settings
 runner that would only leave a marker if invoked. The live polkit authority
 reported that the Elçi action ID was unregistered. The client displayed the
 protected command, then exited 1 on the authorization error. The settings
-runner was never invoked. The positive and cancelled challenge cases remain
-open and require the registered policy and an active desktop session.
+runner was never invoked.
 
 Raw observations are local in
 `reports/04-orchestrator-core/t11-unregistered-policy-2026-12-09.json`.
+
+### Registered positive and cancelled challenges (2026-12-12)
+
+With the owner's approval, `contrib/polkit/org.shaheeranser.elci.policy`
+was installed to `/usr/share/polkit-1/actions/` and the checks were rerun
+on the active GNOME Wayland session. The harness matched the 2026-12-09
+probe: a stub OpenAI-compatible parser served the protected fixture
+proposal (`org.elci.verification sample-setting` = `fixture-value`), the
+whitelist marked that key `protected`, and a stub `gsettings` earlier on
+the daemon's `PATH` wrote a marker file instead of touching real settings.
+The attach client ran under a pty so the protected `/dev/tty` display
+worked. A non-interactive `pkcheck` probe on a stable process subject
+first confirmed the action stays gated (`auth_self`, no blanket YES rule;
+the user is not in the `empower` group).
+
+- **Positive challenge**: the owner authenticated at the GNOME dialog.
+  `pkcheck` authorized the daemon process; the daemon executed the exact
+  displayed command through the stub runner (marker written) and the client
+  printed the command and output for audit. Attach exited 0.
+- **Runner error path** (harness misconfiguration in the first attempt):
+  with the stub on the attach PATH rather than the daemon PATH, the real
+  `gsettings` ran and failed on the nonexistent schema. The daemon
+  surfaced the command and the error output and attach exited 1 — the audit
+  path also holds when the runner fails after a granted challenge.
+- **Cancelled challenge**: the owner clicked Cancel at the GNOME dialog.
+  The client reported `desktop action declined` and exited 1; the marker
+  shows the runner was never invoked.
+
+The behavior matrix is complete: unregistered → refuse, authorized →
+execute exactly the approved command and audit it, cancelled → decline
+without invoking the runner. Raw observations are local in
+`reports/04-orchestrator-core/t11-registered-policy-2026-12-12.json`.
 
 ## Performance evidence needed
 

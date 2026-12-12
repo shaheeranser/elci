@@ -19,11 +19,15 @@ This file is the first thing any session reads. The full protocol is
   diagnostics still need the adapter probe. The runtime model client (T10) is
   wired and verified with stubbed HTTP responses. Foreground serve and attach
   use bounded NDJSON (T5). The CLI presents routine approvals and the daemon
-  checks protected authorization through polkit (T4, T11 for real-session
-  verification). Approval conversations are tested with a stub authenticator
+  checks protected authorization through polkit. T11's live polkit matrix is
+  complete (2026-12-12): with the policy registered on the active GNOME
+  session, a granted challenge executes and audits the exact approved
+  command and a cancelled challenge declines without invoking the runner
+  (the 2026-12-09 unregistered-policy refusal closed the third case).
+  Approval conversations are tested with a stub authenticator
   and runner. Sidecar state, opt-in restart supervision, and stub-engine
-  integration (T6/T7) are verified offline. Live Kensaku recovery and a
-  successful protected authentication challenge remain unverified.
+  integration (T6/T7) are verified offline. Live Kensaku recovery remains
+  unverified.
 - **Milestone 04 verification** (2026-12-09): added behavior tests for
   concurrent first-run config, the protected approval boundary, and a
   pre-existing non-socket file. The owner approved all five recorded CLI
@@ -92,9 +96,10 @@ This file is the first thing any session reads. The full protocol is
   with synthetic files. Kensaku CLI JSON exposes the alias trace, while HTTP
   omits it. Elçi's debug integration still needs a trace-bearing adapter path.
   R11's pure-Go approach was owner-approved and implemented test-first.
-  Its paired frozen-set quality run remains pending. T11 verified refusal
-  through live polkit with the policy unregistered. The challenge cases
-  still need the registered policy and an active desktop session.
+  Its paired frozen-set quality run remains pending. T11's live polkit
+  matrix is complete (2026-12-12): unregistered refusal, positive
+  challenge executing and auditing the exact approved command, and
+  cancelled challenge declining without invoking the runner.
   T12's fixtures are owner-approved and checked against the committed baseline.
   OD-09 is resolved as bounded NDJSON over a per-user Unix socket. OD-08
   remains open. OD-10 is resolved as routine confirmation and OS
