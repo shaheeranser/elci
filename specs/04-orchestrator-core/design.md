@@ -118,8 +118,29 @@ go run ./eval --prepare-inputs --tasks eval/tasks.seed.jsonl > "$elci_prepared_i
 
 For an authorized model run, supply `--prepared-inputs "$elci_prepared_inputs"`
 to `eval/run_tasks.py` and compare paired results against the same run setup
-without that flag. The Roman-Urdu accuracy lift and English regression check
-still need live measurements.
+without that flag.
+
+**Live measurement (2026-12-12, full 57-task set, prompt v1, reference
+2026-12-06, Ollama 0.34.4):** the paired arms ran on Qwen3.5-0.8B (Q8) and
+the re-pulled Qwen3.5-2B with identical settings, toggling only prepared
+inputs. Decoding is greedy: the raw 0.8B arm reproduced the recorded
+2026-12-07 baseline exactly, and the prepared inputs changed the parsed
+outputs of exactly the three targeted tasks (0.8B) / one task (2B).
+
+| Model | Raw | Prepared (R11) | Raw + R12 replay | Prepared + R12 |
+|---|---|---|---|---|
+| Qwen3.5-0.8B (Q8) | 0.193 | 0.193 | 0.193 | 0.193 |
+| Qwen3.5-2B | 0.211 | 0.211 | **0.298** | 0.298 |
+
+Per-language, the 2B moves from en 0.258 / ur 0.154 / ur-Latn 0.154 to
+en 0.355 / ur 0.231 / ur-Latn 0.231 **entirely through the R12 output
+normaliser**. The R11 input normalisation produces no aggregate Roman-Urdu
+lift at either tier and no English regression; at the field level it fixed
+the 0.8B's t013 script leak and t042's wrong text, but those tasks still
+fail on extension and calendar fields. The 2B ignores the glossary
+annotation and echoes the input. The acceptance reading: R11 is safe and
+targeted but is not the Roman-Urdu lever — R12 is, now confirmed on
+full-set live data.
 
 ## Deterministic parser output (R12)
 

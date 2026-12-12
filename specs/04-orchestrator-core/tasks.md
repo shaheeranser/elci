@@ -31,9 +31,15 @@ The live protected-action check with a registered policy is verified
 
 - [x] T8 (R12): deterministic output normalisation with an offline replay of
       saved model outputs. See the design for the paired results.
-- [ ] T9 (R11): owner approved pure-Go input normalisation. Runtime rules
+- [x] T9 (R11): owner approved pure-Go input normalisation. Runtime rules
       and the frozen-eval input path are implemented test-first. The paired
-      live Roman-Urdu lift and English regression check remain pending.
+      live run (2026-12-12, full 57-task set, Qwen3.5-0.8B Q8 and re-pulled
+      Qwen3.5-2B, identical arms toggling only prepared inputs) measured
+      **no aggregate Roman-Urdu lift and no English regression** at either
+      tier; the 0.8B's t013/t042 text fields were fixed but no task flipped.
+      The measured lever is the R12 output normaliser: on the same live 2B
+      predictions it lifts overall 0.211→0.298 (en 0.258→0.355). See
+      `reports/04-orchestrator-core/r11-paired-run-2026-12-12.json` (local).
 - [x] T10: wire the OpenAI-compatible runtime parser to the interpreter and
       configured endpoint, verified with stubbed HTTP responses. A live run
       remains part of 05's bench verification.

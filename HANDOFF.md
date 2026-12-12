@@ -83,6 +83,24 @@ This file is the first thing any session reads. The full protocol is
     code before the parser, reusing an existing library (licence check first),
     measured via the 03 harness. This is the real Urdu fix — the data shows it
     is a tokenisation/normalisation problem, not a model-size one.
+  - **04 R11 measured (2026-12-12, off-hours authorized):** paired full-set
+    live runs (57 tasks, prompt v1, reference 2026-12-06, Ollama 0.34.4)
+    on Qwen3.5-0.8B (Q8) and the re-pulled Qwen3.5-2B, arms identical except
+    `--prepared-inputs`. Greedy decoding reproduced the recorded 0.8B
+    baseline exactly. R11 input normalisation: **no aggregate lift, no
+    English regression** — it changed exactly the 3 targeted tasks' parsed
+    outputs (0.8B) and fixed the t013/t042 text fields, but no task flipped;
+    the 2B echoes the input and ignores the glossary. R12 output
+    normalisation replayed over the same live predictions: **0.8B unchanged
+    (0.193), 2B 0.211→0.298** (en .258→.355, ur/ur-Latn .154→.231) — the
+    operative Roman-Urdu lever is deterministic post-processing, not input
+    hints. Full record:
+    `reports/04-orchestrator-core/r11-paired-run-2026-12-12.json` (local).
+  - **04 T11 complete (2026-12-12):** live polkit matrix closed on the
+    active GNOME session — unregistered refusal (12-09), positive
+    challenge executing and auditing the exact approved command, the
+    runner-error audit path, and cancelled challenge declining without
+    invoking the runner (12-12).
   - **Off-hours control scheduled** (`cron` one-shot, 02:17 PKT): the
     `eval/control_large_model.sh` run of qwen3:8b + prompt v2, to prove whether
     the ~0.1 floor is model capability or a pipeline/prompt defect.
@@ -95,11 +113,11 @@ This file is the first thing any session reads. The full protocol is
 - **Remaining 04 work**: the 2026-12-09 R6 probe verified double expansion
   with synthetic files. Kensaku CLI JSON exposes the alias trace, while HTTP
   omits it. Elçi's debug integration still needs a trace-bearing adapter path.
-  R11's pure-Go approach was owner-approved and implemented test-first.
-  Its paired frozen-set quality run remains pending. T11's live polkit
-  matrix is complete (2026-12-12): unregistered refusal, positive
-  challenge executing and auditing the exact approved command, and
-  cancelled challenge declining without invoking the runner.
+  R11's pure-Go approach was owner-approved, implemented test-first, and its
+  paired live run is measured (2026-12-12): no aggregate Roman-Urdu lift and
+  no English regression at 0.8B or 2B; the measured lever is the R12 output
+  normaliser, which lifts the full-set live 2B run 0.211→0.298
+  (en 0.258→0.355). OD-08 gained its first full-set live 2B measurement.
   T12's fixtures are owner-approved and checked against the committed baseline.
   OD-09 is resolved as bounded NDJSON over a per-user Unix socket. OD-08
   remains open. OD-10 is resolved as routine confirmation and OS
@@ -231,8 +249,12 @@ would let the decision be made.
   correctness 0.400 — the same pass/fail vector as qwen3.5-2B, so the remaining
   gap is output conventions the prompt does not state, not model capacity.
   The offline 04 replay measured a lift, and the 2B and 8B models now
-  differ on the shared prefix (12/20 and 15/20). A full-set model decision
-  still needs live evidence.
+  differ on the shared prefix (12/20 and 15/20). **2026-12-12 full-set live
+  evidence**: Qwen3.5-2B ran all 57 tasks for the first time — raw 0.211
+  (en 0.258 / ur 0.154 / ur-Latn 0.154, validity 1.000), 0.298 with the R12
+  output normaliser (en 0.355). The 0.8B reproduced its recorded 0.193 and
+  is insensitive to both normalisers. A full-set model decision still
+  needs the owner.
 - **OD-12** (03, `text`-field metric) — **RESOLVED 2026-12-07 (owner): make
   the harness less strict.** `text_matches` = exact OR subset OR Jaccard≥0.5
   over stop-word-filtered tokens, with a full-input-echo veto. Metric artefact
@@ -254,7 +276,7 @@ would let the decision be made.
 | Model weights (GGUFs) | `$XDG_DATA_HOME`-style local paths; never in git | Size + license bookkeeping |
 | Downloaded `llama-server` CPU build + scratch GGUF (2026-12-07) | session scratchpad dir, not the repo | Binaries/weights, license + size |
 | Models present in Ollama (2026-12-07) — do **not** re-download: `qwen3.5:0.8b` (Q8), `smollm2:1.7b`, `granite3.1-dense:2b`, `tinyllama:1.1b`; plus pre-existing `qwen2.5:1.5b`, `qwen3:8b`, `gemma4:e4b`, `qwen2.5-coder:0.5b` | Ollama's own store (`/usr/share/ollama/.ollama`) | Root-owned model store; weights. The sweep models are kept deliberately for the 04 R11 transliteration work and re-runs. |
-| Removed after the OD-08 sweep (re-pull if OD-08 revisits): `qwen3.5:2b`, `qwen3:1.7b`, `gemma3:1b` | Ollama's own store | Freed space; results already recorded in `specs/03-model-harness/design.md` |
+| Removed after the OD-08 sweep: `qwen3:1.7b`, `gemma3:1b`. `qwen3.5:2b` was removed but **re-pulled 2026-12-12** for the R11 paired live run and is present again | Ollama's own store | Freed space at the time; results already recorded in `specs/03-model-harness/design.md`. The 2B re-pull is sanctioned by this register's re-pull note. |
 
 Anything committed under `eval/` is **synthetic** — generated fixtures only.
 The pre-commit hook fails the commit if private-corpus references appear.
