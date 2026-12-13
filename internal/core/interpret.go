@@ -145,6 +145,21 @@ func (interpreter Interpreter) expand(input string) (string, []string) {
 	return input, matches
 }
 
+// ProbeSearchAliases reports which confirmed aliases match a search request
+// without invoking the parser. It returns the canonical query text the
+// interpreter hands onward, for engine-side alias tracing (R6).
+func (interpreter Interpreter) ProbeSearchAliases(input string) (string, []string, error) {
+	if strings.TrimSpace(input) == "" {
+		return "", nil, errors.New("alias probe: empty input")
+	}
+	if kind, _ := route(input); kind != Search {
+		return "", nil, fmt.Errorf("alias probe applies to search requests, not %s", kind)
+	}
+	canonical, _ := prepareSearchInput(input)
+	_, matched := interpreter.expand(canonical)
+	return canonical, matched, nil
+}
+
 func validateInterpretation(kind Kind, raw json.RawMessage) error {
 	decoder := json.NewDecoder(bytes.NewReader(raw))
 	decoder.DisallowUnknownFields()

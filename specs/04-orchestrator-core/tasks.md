@@ -12,17 +12,21 @@ The live protected-action check with a registered policy is verified
 
 - [x] T1 (R1,R2): config load/save with precedence and atomic defaults.
 - [x] T2 (R3,R4): rule-based intent router with search as the safe default.
-- [ ] T3 (R5,R6): confirmed config aliases expand before parsing, and the
-      interpreter reports matched terms. An isolated 2026-12-09 probe proved
-      Kensaku adds the second term. CLI JSON exposes an alias trace; HTTP
-      returns the expanded hits without that trace. **Orchestrator-side
-      reporting landed 2026-12-13, test-first**: interpret responses carry
-      `matched_aliases` and the CLI prints an `Aliases:` line — verified
-      live with a stub parser (see
-      `reports/04-orchestrator-core/t3-alias-report-2026-12-13.json`, local),
-      and the approved CLI fixture baseline still passes. What remains is
-      R6's Kensaku-side attribution (recording the double expansion when
-      Kensaku also matched), which needs the trace-bearing adapter path (V3).
+- [x] T3 (R5,R6): confirmed config aliases expand before parsing, and the
+      interpreter reports matched terms. The 2026-12-09 probe proved Kensaku
+      expands its side; a 2026-12-13 surface probe found the interpretation
+      trace exists **only in the CLI path** (GET /search and the MCP search
+      tool both omit it), which removes the assumed V3 dependency: the CLI is
+      a trace-bearing path today. Orchestrator-side reporting landed
+      2026-12-13 test-first: interpret responses carry `matched_aliases`,
+      the CLI prints an `Aliases:` line, and `elci attach --alias-probe`
+      records the double expansion — Elçi's matched aliases plus the
+      engine's trace for the same canonical query — through
+      `kensaku.NewCLITracer`, wired when `serve` gets `--kensaku-cli`.
+      Live-verified on an isolated synthetic corpus (see
+      `reports/04-orchestrator-core/t3-alias-probe-live-2026-12-13.json`,
+      local); the approved CLI fixture baseline still passes. OD-04 (main
+      transport) stays open and unaffected.
 - [x] T4 (R7,R8): whitelist, routine terminal approval, protected OS
       authentication, and command/result display are wired. Approval flows
       are verified with a stub authenticator and command runner.

@@ -38,6 +38,19 @@ type Service struct {
 	Engine       engine.StateReader
 	Actions      *core.ActionExecutor
 	Authenticate core.ConfirmAction
+	Tracer       AliasTracer
+}
+
+// AliasTrace is one engine-side alias attribution from a trace query.
+type AliasTrace struct {
+	Kind   string `json:"kind"`
+	Label  string `json:"label,omitempty"`
+	Source string `json:"source,omitempty"`
+}
+
+// AliasTracer reports which aliases the search engine itself expanded.
+type AliasTracer interface {
+	TraceAliases(ctx context.Context, query string) ([]AliasTrace, error)
 }
 
 func (service Service) Handle(ctx context.Context, conn net.Conn) {
@@ -68,9 +81,39 @@ func (service Service) Handle(ctx context.Context, conn net.Conn) {
 			return
 		}
 		reply(response{Type: "result", Kind: result.Kind, MatchedAliases: result.Expanded, Result: result.Parsed})
+	case "alias_probe":
+		reply(service.aliasProbe(ctx, call.Input))
 	default:
 		reply(response{Type: "result", Error: "unknown control operation"})
 	}
+}
+
+// aliasProbe records the double expansion in debug output (R6): the aliases
+// Elçi matched and the engine's trace for the same canonical query.
+func (service Service) aliasProbe(ctx context.Context, input string) response {
+	query, matched, err := service.Interpreter.ProbeSearchAliases(input)
+	if err != nil {
+		return response{Type: "result", Error: err.Error()}
+	}
+	probe := struct {
+		Query          string       `json:"query"`
+		ElciAliases    []string     `json:"elci_aliases"`
+		EngineTrace    string       `json:"engine_trace"`
+		KensakuAliases []AliasTrace `json:"kensaku_aliases,omitempty"`
+	}{Query: query, ElciAliases: matched, EngineTrace: "unconfigured"}
+	if service.Tracer != nil {
+		probe.EngineTrace = "ok"
+		if traces, err := service.Tracer.TraceAliases(ctx, query); err != nil {
+			probe.EngineTrace = "error: " + err.Error()
+		} else {
+			probe.KensakuAliases = traces
+		}
+	}
+	encoded, err := json.Marshal(probe)
+	if err != nil {
+		return response{Type: "result", Error: err.Error()}
+	}
+	return response{Type: "result", Result: encoded}
 }
 
 func (service Service) runAction(ctx context.Context, wire wire, parsed json.RawMessage) response {
@@ -142,6 +185,13 @@ type Result struct {
 // OS authentication while the server independently checks authorization.
 func Request(ctx context.Context, path, input string, prompts ClientPrompts) (Result, error) {
 	return requestDaemon(ctx, path, inputRequest(input), prompts)
+}
+
+// AliasProbe asks the daemon which aliases both layers would match for a
+// query, without invoking the parser (R6 debug output).
+func AliasProbe(ctx context.Context, path, input string) (json.RawMessage, error) {
+	result, err := requestDaemon(ctx, path, request{Op: "alias_probe", Input: input}, ClientPrompts{})
+	return result.Parsed, err
 }
 
 func requestDaemon(ctx context.Context, path string, call request, prompts ClientPrompts) (Result, error) {

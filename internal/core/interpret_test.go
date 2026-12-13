@@ -80,3 +80,32 @@ func TestUncertainRequestCannotReturnAction(t *testing.T) {
 		t.Fatal("action-shaped data accepted for a search route")
 	}
 }
+
+// T3/R6: the alias probe reports Elçi-side matches on the canonical query
+// without invoking the parser, and refuses non-search routes.
+func TestProbeSearchAliases(t *testing.T) {
+	interpreter, err := NewInterpreter(nil, config.Config{Aliases: []config.Alias{
+		{Term: "resume", Expansion: "cv", Confirmed: true},
+		{Term: "tasveer", Expansion: "photo", Confirmed: true},
+		{Term: "unconfirmed", Expansion: "no", Confirmed: false},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	query, matched, err := interpreter.ProbeSearchAliases("find my RESUME please")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if query != "find my RESUME please" || len(matched) != 1 || matched[0] != "resume" {
+		t.Fatalf("probe = %q, %v", query, matched)
+	}
+	if _, _, err := interpreter.ProbeSearchAliases(""); err == nil {
+		t.Fatal("empty probe input accepted")
+	}
+	if _, _, err := interpreter.ProbeSearchAliases("delete my resume files"); err == nil {
+		t.Fatal("refusal route accepted for an alias probe")
+	}
+	if _, _, err := interpreter.ProbeSearchAliases("switch to dark mode"); err == nil {
+		t.Fatal("action route accepted for an alias probe")
+	}
+}

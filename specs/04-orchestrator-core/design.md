@@ -51,6 +51,18 @@ alias cross-script-matched an Urdu filename in round 1 — a documented
 behavior); Elçi's debug output records which layer expanded what, so the
 double-expansion probe from the ADR review can run against real data.
 
+The double-expansion record (2026-12-13, Kensaku 1.0.20): a surface probe
+found the interpretation trace exists **only in the CLI path** — `GET
+/search` and the MCP search tool both return alias-expanded hits without
+the trace. The trace-bearing adapter path is therefore the CLI:
+`kensaku.NewCLITracer` shells out to `kensaku-cli search --json` and reads
+its `interpretation` entries. It is wired when `serve` gets `--kensaku-cli`
+(an isolated `--kensaku-data-dir` keeps the trace off private data), and
+`elci attach --alias-probe` reports both layers for a canonical query
+without invoking the parser. This removes the assumed V3 dependency; the
+main-path transport choice (OD-04) is unaffected. An upstream request to
+expose the trace over HTTP/MCP would simplify the path later.
+
 ## Desktop action execution (R7/R8)
 
 The core executor reads the existing eval whitelist and checks the exact key

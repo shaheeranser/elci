@@ -16,6 +16,7 @@ import (
 	"github.com/shaheeranser/elci/internal/config"
 	"github.com/shaheeranser/elci/internal/control"
 	"github.com/shaheeranser/elci/internal/core"
+	"github.com/shaheeranser/elci/internal/engine/kensaku"
 )
 
 func controlVerbs() map[string]verbFunc {
@@ -46,6 +47,9 @@ func serveCommand(args []string, stdout, stderr io.Writer) int {
 		return controlError(stderr, err)
 	}
 	service := control.Service{Interpreter: interpreter, Engine: kensakuProbe{settings}, Authenticate: control.PolkitAuthorizer()}
+	if *kensakuCLI != "" {
+		service.Tracer = engineTracer{kensaku.NewCLITracer(*kensakuCLI, *kensakuData)}
+	}
 	if *whitelist != "" {
 		file, err := os.Open(*whitelist)
 		if err != nil {
@@ -83,6 +87,7 @@ func attachCommand(args []string, stdout, stderr io.Writer) int {
 	flags.SetOutput(stderr)
 	socket := flags.String("socket", control.SocketPath(os.Getenv("XDG_RUNTIME_DIR")), "Unix socket")
 	state := flags.Bool("state", false, "check engine state without calling the parser")
+	aliasProbe := flags.Bool("alias-probe", false, "report which aliases both layers match, without parsing")
 	if err := flags.Parse(args); err != nil || (*state && flags.NArg() != 0) {
 		return 2
 	}
@@ -95,6 +100,19 @@ func attachCommand(args []string, stdout, stderr io.Writer) int {
 		}
 		if err := json.NewEncoder(stdout).Encode(status); err != nil {
 			return controlError(stderr, err)
+		}
+		return 0
+	}
+	if *aliasProbe {
+		if flags.NArg() == 0 {
+			return 2
+		}
+		probe, err := control.AliasProbe(ctx, *socket, strings.Join(flags.Args(), " "))
+		if err != nil {
+			return controlError(stderr, err)
+		}
+		if len(probe) != 0 {
+			fmt.Fprintln(stdout, string(probe))
 		}
 		return 0
 	}

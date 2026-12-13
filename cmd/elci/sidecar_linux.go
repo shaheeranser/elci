@@ -12,6 +12,7 @@ import (
 	"strconv"
 
 	"github.com/shaheeranser/elci/internal/config"
+	"github.com/shaheeranser/elci/internal/control"
 	"github.com/shaheeranser/elci/internal/engine"
 	"github.com/shaheeranser/elci/internal/engine/kensaku"
 	"github.com/shaheeranser/elci/internal/engine/sidecar"
@@ -67,4 +68,19 @@ func managedKensaku(settings config.Config, binary, dataDir string, stderr io.Wr
 			return cmd, nil
 		},
 	}, nil
+}
+
+// engineTracer adapts the Kensaku CLI trace to the control plane's tracer.
+type engineTracer struct{ tracer *kensaku.CLITracer }
+
+func (adapter engineTracer) TraceAliases(ctx context.Context, query string) ([]control.AliasTrace, error) {
+	entries, err := adapter.tracer.TraceAliases(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	traces := make([]control.AliasTrace, len(entries))
+	for index, entry := range entries {
+		traces[index] = control.AliasTrace{Kind: entry.Kind, Label: entry.Label, Source: entry.Source}
+	}
+	return traces, nil
 }

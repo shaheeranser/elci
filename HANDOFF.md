@@ -110,24 +110,26 @@ This file is the first thing any session reads. The full protocol is
   bounds, per-task anchor), `eval/validate_tasks.py` added and CI-wired,
   q001–q008 mapping documented, and the seed grown 23→**57** (en 31 / ur 13 /
   ur-Latn 13; search_parse 39 / action 9 / refusal 9).
-- **Remaining 04 work**: T3 is the only unticked task, and only its
-  Kensaku-side half remains. The 2026-12-09 R6 probe verified double
-  expansion with synthetic files; Kensaku CLI JSON exposes the alias trace
-  while HTTP omits it. **Orchestrator-side reporting landed 2026-12-13,
-  test-first**: interpret responses carry `matched_aliases` and the CLI
-  prints an `Aliases:` line, live-verified with a stub parser while the
-  approved fixture baseline still passes. R6's Kensaku-side attribution
-  rides into the V3 sidecar spike alongside OD-04. Everything else in 04 is
-  measured and verified (2026-12-12): the R11/R12 paired live run, the T11
-  polkit matrix, the performance baselines with live Kensaku recovery, and
-  the handoff drill (recorded in tasks.md). T12's fixtures are
-  owner-approved and checked against the committed baseline. OD-09 is
-  resolved as bounded NDJSON over a per-user Unix socket. OD-08 is RESOLVED
-  (owner, 2026-12-13): qwen3.5-2b is the MVP parser model — 0.298 full-set
-  with the R12 normaliser, validity 1.000; see `specs/03-model-harness/design.md`.
-  OD-10 is resolved as routine confirmation and OS authentication for
-  protected writes. Local `main` was pushed to origin on 2026-12-13
-  (`50340a9..0411a72`), so the public clone URL reproduces the current tree.
+- **Remaining 04 work**: none — all twelve tasks are ticked and verified.
+  T3 closed 2026-12-13 after a surface probe found Kensaku's interpretation
+  trace exists only in its CLI path (GET /search and the MCP tool omit it),
+  removing the assumed V3 dependency: `elci attach --alias-probe` records
+  the double expansion through `kensaku.NewCLITracer` (wired by
+  `serve --kensaku-cli`), live-verified on an isolated synthetic corpus.
+  The earlier 2026-12-13 work also added `matched_aliases` to interpret
+  responses and an `Aliases:` CLI line. Everything else was measured and
+  verified (2026-12-12): the R11/R12 paired live run, the T11 polkit
+  matrix, the performance baselines with live Kensaku recovery, and the
+  handoff drill (recorded in tasks.md). T12's fixtures are owner-approved
+  and checked against the committed baseline. OD-09 is resolved as
+  bounded NDJSON over a per-user Unix socket. OD-08 is RESOLVED (owner,
+  2026-12-13): qwen3.5-2b is the MVP parser model — 0.298 full-set with
+  the R12 normaliser, validity 1.000; see
+  `specs/03-model-harness/design.md`. OD-10 is resolved as routine
+  confirmation and OS authentication for protected writes. OD-04 (main
+  engine transport) and OD-05 (over-fetch) remain open with working
+  defaults. Local `main` was pushed to origin on 2026-12-13
+  (`50340a9..0411a72`), so the public clone URL reproduces the tree.
 - **04 output replay (2026-12-09)**: on the same 20 saved tasks, Qwen3.5-2B
   rose from 8 to 12 correct and Qwen3-8B rose from 8 to 15. On its 26 completed
   tasks, Qwen3.5-2B rose from 10 to 16. The full 57-task Qwen3.5-0.8B Q4 run
