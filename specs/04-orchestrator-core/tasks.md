@@ -74,6 +74,7 @@ OD-11), and the eval commands. Build, vet, the Go test suite, both eval
 selftests, and the seed validation all passed in the clone; the pre-commit
 hooks installed via the documented `git config` line.
 
-Caveat: the drill cloned the local repository because local `main` is ahead
-of its stored `origin/main` reference — the public clone URL in
-`HANDOFF.md` would not reproduce the current tree until the owner pushes.
+Caveat at drill time: local `main` was ahead of its `origin/main` reference,
+so the drill cloned the local repository. The owner pushed `main` to origin
+later the same day (`50340a9..0411a72`), so the public clone URL now
+reproduces the current tree.

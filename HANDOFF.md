@@ -126,8 +126,8 @@ This file is the first thing any session reads. The full protocol is
   (owner, 2026-12-13): qwen3.5-2b is the MVP parser model — 0.298 full-set
   with the R12 normaliser, validity 1.000; see `specs/03-model-harness/design.md`.
   OD-10 is resolved as routine confirmation and OS authentication for
-  protected writes. The public clone URL will not reproduce the current tree
-  until the owner pushes.
+  protected writes. Local `main` was pushed to origin on 2026-12-13
+  (`50340a9..0411a72`), so the public clone URL reproduces the current tree.
 - **04 output replay (2026-12-09)**: on the same 20 saved tasks, Qwen3.5-2B
   rose from 8 to 12 correct and Qwen3-8B rose from 8 to 15. On its 26 completed
   tasks, Qwen3.5-2B rose from 10 to 16. The full 57-task Qwen3.5-0.8B Q4 run
