@@ -110,18 +110,22 @@ This file is the first thing any session reads. The full protocol is
   bounds, per-task anchor), `eval/validate_tasks.py` added and CI-wired,
   q001–q008 mapping documented, and the seed grown 23→**57** (en 31 / ur 13 /
   ur-Latn 13; search_parse 39 / action 9 / refusal 9).
-- **Remaining 04 work**: T3 is the only unticked task. The 2026-12-09 R6
-  probe verified double expansion with synthetic files. Kensaku CLI JSON
-  exposes the alias trace, while HTTP omits it. Elçi's debug integration
-  needs a trace-bearing adapter path, which rides into the V3 sidecar spike
-  alongside OD-04. Everything else in 04 is measured and verified (2026-12-12):
-  the R11/R12 paired live run, the T11 polkit matrix, the performance
-  baselines with live Kensaku recovery, and the handoff drill (recorded in
-  tasks.md). T12's fixtures are owner-approved and checked against the
-  committed baseline. OD-09 is resolved as bounded NDJSON over a per-user
-  Unix socket. OD-08 remains open. OD-10 is resolved as routine
-  confirmation and OS authentication for protected writes. The public clone
-  URL will not reproduce the current tree until the owner pushes.
+- **Remaining 04 work**: T3 is the only unticked task, and only its
+  Kensaku-side half remains. The 2026-12-09 R6 probe verified double
+  expansion with synthetic files; Kensaku CLI JSON exposes the alias trace
+  while HTTP omits it. **Orchestrator-side reporting landed 2026-12-13,
+  test-first**: interpret responses carry `matched_aliases` and the CLI
+  prints an `Aliases:` line, live-verified with a stub parser while the
+  approved fixture baseline still passes. R6's Kensaku-side attribution
+  rides into the V3 sidecar spike alongside OD-04. Everything else in 04 is
+  measured and verified (2026-12-12): the R11/R12 paired live run, the T11
+  polkit matrix, the performance baselines with live Kensaku recovery, and
+  the handoff drill (recorded in tasks.md). T12's fixtures are
+  owner-approved and checked against the committed baseline. OD-09 is
+  resolved as bounded NDJSON over a per-user Unix socket. OD-08 remains
+  open. OD-10 is resolved as routine confirmation and OS authentication for
+  protected writes. The public clone URL will not reproduce the current tree
+  until the owner pushes.
 - **04 output replay (2026-12-09)**: on the same 20 saved tasks, Qwen3.5-2B
   rose from 8 to 12 correct and Qwen3-8B rose from 8 to 15. On its 26 completed
   tasks, Qwen3.5-2B rose from 10 to 16. The full 57-task Qwen3.5-0.8B Q4 run

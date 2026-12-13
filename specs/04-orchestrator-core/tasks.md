@@ -15,8 +15,14 @@ The live protected-action check with a registered policy is verified
 - [ ] T3 (R5,R6): confirmed config aliases expand before parsing, and the
       interpreter reports matched terms. An isolated 2026-12-09 probe proved
       Kensaku adds the second term. CLI JSON exposes an alias trace; HTTP
-      returns the expanded hits without that trace. Debug output still needs
-      a trace-bearing adapter path (V3).
+      returns the expanded hits without that trace. **Orchestrator-side
+      reporting landed 2026-12-13, test-first**: interpret responses carry
+      `matched_aliases` and the CLI prints an `Aliases:` line — verified
+      live with a stub parser (see
+      `reports/04-orchestrator-core/t3-alias-report-2026-12-13.json`, local),
+      and the approved CLI fixture baseline still passes. What remains is
+      R6's Kensaku-side attribution (recording the double expansion when
+      Kensaku also matched), which needs the trace-bearing adapter path (V3).
 - [x] T4 (R7,R8): whitelist, routine terminal approval, protected OS
       authentication, and command/result display are wired. Approval flows
       are verified with a stub authenticator and command runner.

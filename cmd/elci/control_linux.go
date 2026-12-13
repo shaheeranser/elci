@@ -119,6 +119,9 @@ func attachCommand(args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return controlError(stderr, err)
 	}
+	if len(result.MatchedAliases) != 0 {
+		fmt.Fprintf(stdout, "Aliases: %s\n", strings.Join(result.MatchedAliases, ", "))
+	}
 	if len(result.Parsed) != 0 {
 		fmt.Fprintln(stdout, string(result.Parsed))
 	}

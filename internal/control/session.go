@@ -23,13 +23,14 @@ type answer struct {
 }
 
 type response struct {
-	Type    string             `json:"type"`
-	Result  json.RawMessage    `json:"result,omitempty"`
-	Kind    core.Kind          `json:"kind,omitempty"`
-	Command []string           `json:"command,omitempty"`
-	Action  *core.ActionResult `json:"action,omitempty"`
-	Error   string             `json:"error,omitempty"`
-	Code    string             `json:"code,omitempty"`
+	Type           string             `json:"type"`
+	Result         json.RawMessage    `json:"result,omitempty"`
+	Kind           core.Kind          `json:"kind,omitempty"`
+	MatchedAliases []string           `json:"matched_aliases,omitempty"`
+	Command        []string           `json:"command,omitempty"`
+	Action         *core.ActionResult `json:"action,omitempty"`
+	Error          string             `json:"error,omitempty"`
+	Code           string             `json:"code,omitempty"`
 }
 
 type Service struct {
@@ -66,7 +67,7 @@ func (service Service) Handle(ctx context.Context, conn net.Conn) {
 			reply(service.runAction(ctx, wire, result.Parsed))
 			return
 		}
-		reply(response{Type: "result", Kind: result.Kind, Result: result.Parsed})
+		reply(response{Type: "result", Kind: result.Kind, MatchedAliases: result.Expanded, Result: result.Parsed})
 	default:
 		reply(response{Type: "result", Error: "unknown control operation"})
 	}
@@ -131,9 +132,10 @@ type ClientPrompts struct {
 }
 
 type Result struct {
-	Kind   core.Kind
-	Parsed json.RawMessage
-	Action *core.ActionResult
+	Kind           core.Kind
+	Parsed         json.RawMessage
+	MatchedAliases []string
+	Action         *core.ActionResult
 }
 
 // Request attaches to the local daemon. The client can signal readiness for
@@ -205,7 +207,7 @@ func exchangeRequest(conn net.Conn, call request, prompts ClientPrompts) (Result
 	if reply.Type != "result" {
 		return Result{}, errors.New("unexpected daemon response")
 	}
-	result := Result{Kind: reply.Kind, Parsed: reply.Result, Action: reply.Action}
+	result := Result{Kind: reply.Kind, Parsed: reply.Result, MatchedAliases: reply.MatchedAliases, Action: reply.Action}
 	if reply.Error != "" {
 		return result, replyError(reply)
 	}
