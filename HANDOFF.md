@@ -110,19 +110,18 @@ This file is the first thing any session reads. The full protocol is
   bounds, per-task anchor), `eval/validate_tasks.py` added and CI-wired,
   q001–q008 mapping documented, and the seed grown 23→**57** (en 31 / ur 13 /
   ur-Latn 13; search_parse 39 / action 9 / refusal 9).
-- **Remaining 04 work**: the 2026-12-09 R6 probe verified double expansion
-  with synthetic files. Kensaku CLI JSON exposes the alias trace, while HTTP
-  omits it. Elçi's debug integration still needs a trace-bearing adapter path.
-  R11's pure-Go approach was owner-approved, implemented test-first, and its
-  paired live run is measured (2026-12-12): no aggregate Roman-Urdu lift and
-  no English regression at 0.8B or 2B; the measured lever is the R12 output
-  normaliser, which lifts the full-set live 2B run 0.211→0.298
-  (en 0.258→0.355). OD-08 gained its first full-set live 2B measurement.
-  T12's fixtures are owner-approved and checked against the committed baseline.
-  OD-09 is resolved as bounded NDJSON over a per-user Unix socket. OD-08
-  remains open. OD-10 is resolved as routine confirmation and OS
-  authentication for protected writes. Cold-start timing and 04 R11 input
-  normalisation quality are still unmeasured.
+- **Remaining 04 work**: T3 is the only unticked task. The 2026-12-09 R6
+  probe verified double expansion with synthetic files. Kensaku CLI JSON
+  exposes the alias trace, while HTTP omits it. Elçi's debug integration
+  needs a trace-bearing adapter path, which rides into the V3 sidecar spike
+  alongside OD-04. Everything else in 04 is measured and verified (2026-12-12):
+  the R11/R12 paired live run, the T11 polkit matrix, the performance
+  baselines with live Kensaku recovery, and the handoff drill (recorded in
+  tasks.md). T12's fixtures are owner-approved and checked against the
+  committed baseline. OD-09 is resolved as bounded NDJSON over a per-user
+  Unix socket. OD-08 remains open. OD-10 is resolved as routine
+  confirmation and OS authentication for protected writes. The public clone
+  URL will not reproduce the current tree until the owner pushes.
 - **04 output replay (2026-12-09)**: on the same 20 saved tasks, Qwen3.5-2B
   rose from 8 to 12 correct and Qwen3-8B rose from 8 to 15. On its 26 completed
   tasks, Qwen3.5-2B rose from 10 to 16. The full 57-task Qwen3.5-0.8B Q4 run
@@ -182,9 +181,11 @@ This file is the first thing any session reads. The full protocol is
   verified live (57-task qwen3.5:0.8b run through Ollama's OpenAI-compat
   endpoint, streaming + schema + TTFT + tokens). `eval/serve.sh` is now
   verified end-to-end against llama.cpp **b13045** + the pinned Q4_K_M GGUF
-  (health-wait 200, `n_ctx` 4096, RSS ~1.3 GB, full run scored). **Still
-  unverified**: cold-start timing (not instrumented), and the Kensaku daemon's
-  Unix-socket method set (V3).
+  (health-wait 200, `n_ctx` 4096, RSS ~1.3 GB, full run scored). Cold-start
+  timing is measured (2026-12-12: daemon 2.2 ms; qwen3.5:0.8b Q8 model load
+  ~3.4 s via cold-vs-warm TTFT; see 04 verification). Live Kensaku recovery
+  under supervision is measured (1.04 s after SIGKILL). **Still unverified**:
+  the Kensaku daemon's Unix-socket method set (V3).
 - **Open decisions**: OD-01/02/03 RESOLVED (`specs/00-scaffolding/design.md`).
   OD-06 RESOLVED (2026-12-07, owner): calendar boundaries, both bounds,
   per-task `reference_date` with `--reference-date` fallback — recorded in

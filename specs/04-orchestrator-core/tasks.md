@@ -24,8 +24,12 @@ The live protected-action check with a registered policy is verified
       a private socket, and stale-socket recovery.
 - [x] T6 (R10): on-demand state, attach-only default, and opt-in loopback
       Kensaku CLI supervision with isolated data and bounded restart backoff.
-      Verified with fake process and wait functions. Real Kensaku recovery
-      and the native socket remain live verification work.
+      Verified with fake process and wait functions. The live recovery is
+      measured (2026-12-12): SIGKILL of a supervised `kensaku-cli serve`
+      child on a fresh isolated instance is detected within one health tick
+      and the engine is healthy again 1.04 s later; see
+      `reports/04-orchestrator-core/r10-kensaku-recovery-2026-12-12.json`
+      (local). The native socket remains V3 verification work.
 - [x] T7: daemon integration covers stub-engine state, typed unavailability,
       daemon readiness during engine failure, and stub-parser interpretation.
 
@@ -53,3 +57,17 @@ The live protected-action check with a registered policy is verified
       path. The owner approved all five CLI captures on 2026-12-09. Their
       stable expectations are checked by the recorder. See
       [verification.md](verification.md) for the performance worklist.
+
+## Handoff drill (2026-12-12, per specs/handoff.md §3)
+
+Cloned the repository to a scratch directory and followed `HANDOFF.md` only.
+The cold session reached a working state and could state, without asking:
+active milestone `04-orchestrator-core`, the one unticked task (T3, blocked
+on the V3 trace-bearing adapter), the open OD list (OD-04, OD-05, OD-08,
+OD-11), and the eval commands. Build, vet, the Go test suite, both eval
+selftests, and the seed validation all passed in the clone; the pre-commit
+hooks installed via the documented `git config` line.
+
+Caveat: the drill cloned the local repository because local `main` is ahead
+of its stored `origin/main` reference — the public clone URL in
+`HANDOFF.md` would not reproduce the current tree until the owner pushes.

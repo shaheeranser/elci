@@ -8,7 +8,7 @@
 | R3/R4 routing and R5 aliases | Confirmed aliases, safe search default, and refusal routes. | For R6, use a deterministic adapter response to prove an alias matched on both sides and each match is identified. |
 | R7/R8 actions | Policy enforcement, consent and denial, reported command and output, and rejection of an ordinary approval frame for a protected write. Live polkit matrix complete (T11): unregistered refusal, positive challenge executing and auditing the stub runner, runner-error audit, and cancelled challenge declining without invoking the runner. | Add contract coverage when new settings or action kinds are introduced. |
 | R9 control | Frame bounds and syntax, stale socket recovery, rejection of a second listener before its worker can start, preservation of non-socket files, and recorded CLI outcomes. T7 covers engine state and interpretation with stub collaborators. | Keep live parser and native sidecar checks separate. |
-| R10 supervision | Test-first coverage for occupied endpoints, typed timeout and unavailable state, child exits, bounded backoff with an injected wait, and cancellation during backoff. | Measure real Kensaku recovery when sidecar runs are authorized. |
+| R10 supervision | Test-first coverage for occupied endpoints, typed timeout and unavailable state, child exits, bounded backoff with an injected wait, and cancellation during backoff. Live recovery measured 2026-12-12: 1.04 s from SIGKILL to healthy on a fresh isolated instance. | Re-measure with a corpus-scale index; the native socket waits on V3. |
 | R11/R12 normalisation | Test-first cases cover Urdu character rules, Roman-Urdu glossary and spelling, file identifiers, English and non-search controls, and the prepared-input handoff. R12 covers calendar, extension, and action conventions with saved replay. The 2026-12-12 paired live run measured R11 on the full frozen set (no aggregate lift, no English regression) and confirmed the R12 lift on full-set live 2B predictions (0.211→0.298). | Rework R11 only if a future prompt variant makes the glossary hint effective; otherwise R12 carries the acceptance weight. |
 | T10 model client | Stubbed HTTP schema request, fallback, and server error behavior. | Model timing and quality require a separately authorized run. |
 
@@ -97,15 +97,30 @@ execute exactly the approved command and audit it, cancelled → decline
 without invoking the runner. Raw observations are local in
 `reports/04-orchestrator-core/t11-registered-policy-2026-12-12.json`.
 
-## Performance evidence needed
+## Performance evidence
 
-| Stage | Workload and measurement |
+Measured on the bench (2026-12-12, local revision `5b324ff`; raw captures in
+`reports/04-orchestrator-core/perf-baseline-2026-12-12.json` and
+`r10-kensaku-recovery-2026-12-12.json`, local). Each sequential attach
+spawns one CLI process; the missing-socket case isolates startup cost.
+
+| Stage | Measured |
 |---|---|
-| Local control overhead | Establish repeatable p50/p95 for warm Unix-socket request/response using ping and deterministic refusal. Measure daemon round trip and CLI process startup separately. The recorder's single elapsed time per case is an observation with both costs included. |
-| Orchestrator with stubs | Freeze representative short English, Urdu, and Roman-Urdu requests, then measure routing, normalisation, and transport with a stub parser and engine. Include sequential traffic and a small concurrent workload. |
-| Sidecar supervision | Record health transitions and time to recovery under a controlled failure or slow probe. Verify backoff schedules with a fake clock before measuring a real sidecar. |
-| Live parser and engine | Live full-set runs exist for Qwen3.5-0.8B (2026-12-07 baseline, reproduced 2026-12-12) and Qwen3.5-2B (2026-12-12, first full-set run: raw 0.211, with R12 0.298), both through Ollama's OpenAI-compat endpoint with TTFT/latency/RSS captured. Cold-start timing is still uninstrumented; the llama-server path and a live Kensaku on the orchestrator path remain 05 bench work. |
+| Daemon cold start | 2.2 ms process spawn to socket ready. |
+| CLI process startup (missing-socket attach) | p50 1.7 ms, p95 2.4 ms (n=60). |
+| Warm control round trip (empty-input ping) | p50 1.8 ms, p95 3.6 ms — the daemon-side round trip beyond CLI startup is sub-millisecond. |
+| Deterministic refusal (rule routing) | p50 1.8 ms, p95 2.5 ms — routing adds no measurable cost. |
+| Full orchestrator path, stub parser | p50 2.3 ms, p95 3.4 ms for English, Urdu, and Roman-Urdu alike (n=60 each); language does not change transport cost. A live model dominates: the R11 runs measured task latency p50 5.6 s (0.8B) and 8.9 s (2B). |
+| Concurrency | 10 parallel pings complete in 6–8 ms wall; 10 parallel stub-orchestrator requests in 8–10 ms (5 rounds each). No degradation under the small workload. |
+| Sidecar recovery (R10, live) | SIGKILL of a supervised `kensaku-cli serve` child detected within one 1 s health tick; engine healthy again 1.04 s after the kill. Fresh isolated instance with semantic/OCR off; the first healthy probe came ~0.2 s after daemon start. |
+| Model cold start | qwen3.5:0.8b (Q8, 1.3 GB) via Ollama 0.34.4: cold TTFT 3.64 s vs warm 0.20 s on a trivial prompt — implied load ~3.4 s. Warm task-level TTFT/latency come from the R11 run metadata. |
 
-Performance thresholds require a repeatable baseline and owner agreement.
-Keep timing outside the behavioral fixtures so timing noise cannot change
-their expected results.
+Thresholds remain unset pending a repeatable baseline and owner agreement.
+The behavioral fixtures keep timing out of their expected results.
+
+## Performance evidence still open
+
+- Re-measure under the bench's real load (live model + live engine together)
+  in 05, and a llama-server cold start when that path is rebuilt.
+- Kensaku recovery with a corpus-scale index (this measurement used a fresh
+  synthetic instance; startup cost grows with index size).
