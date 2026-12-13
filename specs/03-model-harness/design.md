@@ -127,7 +127,7 @@ reached through its OpenAI-compat endpoint (`/v1/chat/completions`) with
 `--model`. The runner's 400-fallback is now OpenAI `json_object`, not the
 Ollama-native `format` field.
 
-## OD-08 — OPEN, narrowed (2026-12-07)
+## OD-08 — RESOLVED (owner, 2026-12-13): qwen3.5-2b is the MVP parser model
 
 Question restated by the owner: **any open-weight tiny model that clears the
 gates**, no family bias. Evidence so far, full or partial runs, all prompt as
@@ -178,10 +178,20 @@ Falcon as flagged custom licences). Granite-3.1-2B is the next candidate worth
 measuring for the Urdu block (it explicitly claims multilingual support); it is
 pulled but not yet run.
 
-OD-08 is therefore **still the owner's call**, with (a) a measured shortlist
+OD-08 was **the owner's call**, with (a) a measured shortlist
 across families, (b) the prompt lever and the metric artefact both removed as
 confounders, and (c) the remaining gap attributed to field precision + Urdu
 normalisation rather than "wrong model".
+
+**Resolution (owner, 2026-12-13): qwen3.5-2b.** The deciding evidence is the
+2026-12-12 full-set live run: raw 0.211, **0.298 through the 04 R12 output
+normaliser** (en 0.355 / ur 0.231 / ur-Latn 0.231), schema validity 1.000 —
+the best measured runtime configuration on the frozen set and the only tier
+that responds to post-processing. The 8B control (0.400 on a 20-task sample,
+originally the same pass/fail vector as the 2B) showed the residual gap is
+output conventions, not model capacity, so no larger model was justified.
+Revisit on 05's live bench if it disappoints; the 0.8B (0.193, insensitive
+to every measured lever) stays recorded as the fast fallback.
 
 ## Measurement correction — partial-run scores in the table above (2026-12-08)
 

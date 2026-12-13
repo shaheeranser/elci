@@ -122,8 +122,10 @@ This file is the first thing any session reads. The full protocol is
   polkit matrix, the performance baselines with live Kensaku recovery, and
   the handoff drill (recorded in tasks.md). T12's fixtures are
   owner-approved and checked against the committed baseline. OD-09 is
-  resolved as bounded NDJSON over a per-user Unix socket. OD-08 remains
-  open. OD-10 is resolved as routine confirmation and OS authentication for
+  resolved as bounded NDJSON over a per-user Unix socket. OD-08 is RESOLVED
+  (owner, 2026-12-13): qwen3.5-2b is the MVP parser model — 0.298 full-set
+  with the R12 normaliser, validity 1.000; see `specs/03-model-harness/design.md`.
+  OD-10 is resolved as routine confirmation and OS authentication for
   protected writes. The public clone URL will not reproduce the current tree
   until the owner pushes.
 - **04 output replay (2026-12-09)**: on the same 20 saved tasks, Qwen3.5-2B
@@ -196,8 +198,9 @@ This file is the first thing any session reads. The full protocol is
   `specs/02-taskset/design.md` and implemented in `eval/`. OD-04/05 remain open
   with working values only (01 `design.md`): HTTP transport and 3× over-fetch
   are implemented defaults, **not locked**. **OD-07** is resolved. **OD-08**
-  remains OWNER-OPEN, as does OD-11 (05). See the note below on what each
-  waits for.
+  is **RESOLVED (owner, 2026-12-13): qwen3.5-2b** — see
+  `specs/03-model-harness/design.md`. **OD-11** (05) remains open. See the
+  note below on what each waits for.
 
 ## How to resume (any machine, any agent)
 
@@ -241,25 +244,18 @@ would let the decision be made.
 - **OD-07** (03, endpoint style) — **RESOLVED 2026-12-07 (owner):
   OpenAI-compatible `/v1/chat/completions`.** Watcher used Ollama-native
   `/api/chat`; Elçi diverges by choice. See `design.md`.
-- **OD-08** (03, MVP model) — **OPEN, narrowed 2026-12-07; evidence added
-  2026-12-08.** Any open-weight tiny model, no family bias; shortlist covers 7
-  families (`eval/models.json`). Post-OD-12: 0.8B(Q8) 0.193, qwen3.5-2b 0.175,
-  granite-3.1-2b 0.175, tinyllama-1.1b 0.158, smollm2-1.7b 0.14, gemma3-1b
-  0.133, qwen2.5-1.5b 0.123, 0.8B(Q4) 0.105, qwen3-1.7b 0.07 — no family
-  separated a winner. **2026-12-08 correction**: those partial-run figures were
-  scored against all 57 tasks; on their own subsets granite is 0.286, qwen3.5-2b
-  0.385 and every partial-run model is validity 1.000 (see `design.md`). Urdu
-  script is 0.00 for every model; Roman-Urdu varies (TinyLlama best). The
-  **off-hours 8B control ran** (`qwen3:8b`, 20-task sample): validity 1.000,
-  correctness 0.400 — the same pass/fail vector as qwen3.5-2B, so the remaining
-  gap is output conventions the prompt does not state, not model capacity.
-  The offline 04 replay measured a lift, and the 2B and 8B models now
-  differ on the shared prefix (12/20 and 15/20). **2026-12-12 full-set live
-  evidence**: Qwen3.5-2B ran all 57 tasks for the first time — raw 0.211
-  (en 0.258 / ur 0.154 / ur-Latn 0.154, validity 1.000), 0.298 with the R12
-  output normaliser (en 0.355). The 0.8B reproduced its recorded 0.193 and
-  is insensitive to both normalisers. A full-set model decision still
-  needs the owner.
+- **OD-08** (03, MVP model) — **RESOLVED (owner, 2026-12-13):
+  qwen3.5-2b.** The evidence ladder: any open-weight tiny model, no family
+  bias; shortlist covered 7 families (`eval/models.json`); no family
+  separated a winner on raw outputs (see the 2026-12-08 correction for
+  partial-run figures). Urdu script is 0.00 for every model; Roman-Urdu
+  varies (TinyLlama best). The 8B control (validity 1.000, correctness
+  0.400 on a 20-task sample, originally the same pass/fail vector as the
+  2B) showed the remaining gap is output conventions, not model capacity.
+  The 2026-12-12 full-set live run decided it: Qwen3.5-2B — raw 0.211,
+  **0.298 with the R12 output normaliser** (en 0.355), validity 1.000, the
+  only tier that responds to post-processing. The 0.8B (0.193) is the
+  recorded fast fallback. Revisit on 05's live bench.
 - **OD-12** (03, `text`-field metric) — **RESOLVED 2026-12-07 (owner): make
   the harness less strict.** `text_matches` = exact OR subset OR Jaccard≥0.5
   over stop-word-filtered tokens, with a full-input-echo veto. Metric artefact

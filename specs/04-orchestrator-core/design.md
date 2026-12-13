@@ -163,8 +163,8 @@ same task rows for each before/after comparison. No scope aliases were supplied.
 
 Schema validity was unchanged. The corrected 2B 26-task sample has 11/17
 English, 1/4 Urdu, and 4/5 Roman-Urdu correct. The figures are offline
-post-processing results. OD-08 stays open and R11 input normalisation still
-requires a quality check.
+post-processing results. OD-08 is resolved (owner, 2026-12-13): qwen3.5-2b,
+on exactly this measured lift.
 
 To replay a saved run:
 
